@@ -1,0 +1,3007 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <title>Validador Estadístico de Sesgos e Hipótesis Quant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: deep oceanic slate steps */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series, in order of use */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --sage-border: color-mix(in srgb, var(--tertiary) 36%, transparent);
+      --cyan-border: color-mix(in srgb, var(--primary) 36%, transparent);
+      --amber-border: color-mix(in srgb, var(--data-3) 38%, transparent);
+      --error-border: color-mix(in srgb, var(--error) 38%, transparent);
+
+      /* Semantic */
+      --positive: var(--tertiary);
+      --warning: var(--data-3);
+      --focus: var(--primary);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+      --subhead-size: clamp(1.02rem, 0.96rem + 0.25vw, 1.15rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .app-title {
+      font-size: var(--display-size);
+      line-height: 1.1;
+    }
+    .section-title {
+      font-size: var(--headline-size);
+      line-height: 1.18;
+    }
+    .panel-title {
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+    }
+    .lede {
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      margin: var(--space-sm) 0 0 0;
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .mono-val {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .muted-note {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Header */
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Panels & Wells */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      container-type: inline-size;
+    }
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    /* Verdict Banner */
+    .verdict-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 2fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .verdict-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--hairline);
+    }
+    .verdict-headline {
+      font-family: var(--font-headline);
+      font-size: clamp(1.125rem, 1rem + 0.4vw, 1.35rem);
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+    .verdict-bullets {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+    .verdict-bullets li {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    /* Status chips */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      width: fit-content;
+    }
+    .chip-positive {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid var(--sage-border);
+    }
+    .chip-warning {
+      background: var(--amber-tint);
+      color: var(--data-3);
+      border: 1px solid var(--amber-border);
+    }
+    .chip-error {
+      background: var(--error-tint);
+      color: var(--error);
+      border: 1px solid var(--error-border);
+    }
+    .chip-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid var(--cyan-border);
+    }
+    .chip-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .metric-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.35rem, 1.15rem + 0.6vw, 1.75rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .delta-pos { color: var(--tertiary); }
+    .delta-warn { color: var(--data-3); }
+    .delta-err { color: var(--error); }
+    .delta-cyan { color: var(--primary); }
+
+    /* Buttons & Inputs */
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: var(--body-size);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary) 86%, var(--on-surface));
+      border-color: color-mix(in srgb, var(--primary) 86%, var(--on-surface));
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: 0.8125rem;
+    }
+    .btn-preset {
+      min-height: 44px;
+      justify-content: flex-start;
+      text-align: left;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+    }
+    .btn-preset.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .input-ctrl, .select-ctrl, .textarea-ctrl {
+      width: 100%;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      transition: box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .select-ctrl {
+      padding-right: var(--space-xl);
+    }
+    .textarea-ctrl {
+      min-height: 112px;
+      resize: vertical;
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    .input-ctrl:focus, .select-ctrl:focus, .textarea-ctrl:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .input-ctrl.is-error, .textarea-ctrl.is-error {
+      box-shadow: 0 0 0 2px var(--error);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    /* Segmented mode switcher inside Input Workspace */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .mode-btn {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .mode-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .mode-btn[aria-selected="true"] {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: var(--cyan-border);
+    }
+
+    /* Data Workspace Split */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .drop-zone {
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      padding: var(--space-lg);
+      text-align: center;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .drop-zone.is-dragover {
+      background: var(--cyan-tint);
+      border-color: var(--primary);
+    }
+
+    /* Asymmetric Analytical Sections */
+    .section-grid-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .section-grid-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    /* Chart Wells */
+    .chart-box {
+      position: relative;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 310px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .chart-box-compact {
+      min-height: 220px;
+    }
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      margin-bottom: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--surface-container-high);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity var(--dur-micro) var(--ease-out);
+      z-index: 10;
+    }
+    .chart-tooltip.is-visible { opacity: 1; }
+
+    /* Stats Sub-cards */
+    .stat-pair-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .mini-stat {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .mini-stat-val {
+      font-family: var(--font-label);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    /* Sliders (Bayes) */
+    .slider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      border: var(--hairline);
+      cursor: pointer;
+      margin: var(--space-sm) 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      border: 2px solid var(--background);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      border: 2px solid var(--background);
+      cursor: pointer;
+    }
+
+    /* Decomposition bar */
+    .decomp-bar {
+      height: 24px;
+      border-radius: var(--rounded);
+      overflow: hidden;
+      display: flex;
+      background: var(--surface-container-high);
+      border: var(--hairline);
+    }
+    .decomp-tp { background: var(--tertiary); height: 100%; transition: width var(--dur-short) var(--ease-out); }
+    .decomp-fp { background: var(--error); height: 100%; transition: width var(--dur-short) var(--ease-out); }
+    .decomp-neg { background: var(--data-context); height: 100%; transition: width var(--dur-short) var(--ease-out); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline-strong);
+      background: var(--surface-container-low);
+    }
+    td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+    }
+    tr:last-child td { border-bottom: none; }
+    .num-cell {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Inline alerts */
+    .inline-msg {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .msg-info {
+      background: var(--cyan-tint);
+      border: 1px solid var(--cyan-border);
+      color: var(--on-primary-container);
+    }
+    .msg-warn {
+      background: var(--amber-tint);
+      border: 1px solid var(--amber-border);
+      color: var(--on-surface);
+    }
+    .msg-err {
+      background: var(--error-tint);
+      border: 1px solid var(--error-border);
+      color: var(--on-surface);
+    }
+    .msg-ok {
+      background: var(--sage-tint);
+      border: 1px solid var(--sage-border);
+      color: var(--on-surface);
+    }
+
+    .hidden { display: none !important; }
+    .stack-sm { display: flex; flex-direction: column; gap: var(--space-sm); }
+    .stack-md { display: flex; flex-direction: column; gap: var(--space-md); }
+
+    /* Container & Mobile Responsiveness */
+    @container (max-width: 720px) {
+      .verdict-panel,
+      .workspace-grid,
+      .section-grid-7-5,
+      .section-grid-5-7 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      .verdict-panel,
+      .workspace-grid,
+      .section-grid-7-5,
+      .section-grid-5-7 {
+        grid-template-columns: 1fr;
+      }
+      .slider-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- HEADER -->
+    <header class="top-header">
+      <div>
+        <h1 class="app-title">Validador Estadístico de Sesgos e Hipótesis Quant</h1>
+        <p class="lede">
+          Evalúa si una aparente ventaja de trading responde a un patrón estadísticamente real o a fluctuaciones del azar mediante prueba binomial, intervalos de confianza, asimetría de colas, correlación serial e inferencia bayesiana.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm" onclick="exportSampleCSV()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar CSV
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-reset" onclick="handleResetDefaults(this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Restablecer
+        </button>
+      </div>
+    </header>
+
+    <!-- VERDICT & HEADLINE KPIs -->
+    <section class="panel" aria-labelledby="verdict-heading">
+      <div class="verdict-panel">
+        <div class="verdict-box">
+          <div>
+            <span class="data-label" id="verdict-heading">Diagnóstico de Evidencia Empírica</span>
+            <div style="margin-top: var(--space-xs);">
+              <span class="status-chip chip-warning" id="global-status-chip">Cargando análisis…</span>
+            </div>
+            <h2 class="verdict-headline" id="global-verdict-title">Evaluando muestra…</h2>
+          </div>
+          <ul class="verdict-bullets" id="global-verdict-list"></ul>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <span class="data-label">Tasa de Acierto (p̂)</span>
+            <div class="metric-value" id="kpi-winrate">—</div>
+            <div class="metric-delta" id="kpi-counts">—</div>
+          </div>
+          <div class="kpi-tile">
+            <span class="data-label">P-Valor Binomial</span>
+            <div class="metric-value" id="kpi-pvalue">—</div>
+            <div class="metric-delta" id="kpi-pvalue-note">—</div>
+          </div>
+          <div class="kpi-tile">
+            <span class="data-label" id="kpi-ic-label">IC 95% Proporción</span>
+            <div class="metric-value" id="kpi-ic">—</div>
+            <div class="metric-delta" id="kpi-ic-note">—</div>
+          </div>
+          <div class="kpi-tile">
+            <span class="data-label">Skewness / Extremismo</span>
+            <div class="metric-value" id="kpi-skew">—</div>
+            <div class="metric-delta" id="kpi-ratio-note">—</div>
+          </div>
+          <div class="kpi-tile">
+            <span class="data-label">Correlación Pearson (r)</span>
+            <div class="metric-value" id="kpi-pearson">—</div>
+            <div class="metric-delta" id="kpi-pearson-note">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATA INPUT & PARAMETERS -->
+    <section class="panel" aria-labelledby="input-heading">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="input-heading">Datos de Muestra y Parámetros de Prueba</h2>
+          <p class="muted-note">Selecciona un conjunto histórico de referencia, pega tus retornos diarios/por operación o carga un archivo CSV.</p>
+        </div>
+        <span class="status-chip chip-cyan" id="active-dataset-badge">Dataset: NAS100 (12 meses)</span>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Left: Input Modes -->
+        <div class="stack-md">
+          <div>
+            <span class="data-label" style="margin-bottom: var(--space-xs);">Escenarios de Referencia (1 clic)</span>
+            <div class="presets-grid">
+              <button type="button" class="btn btn-preset is-active" id="preset-nas100" onclick="loadPreset('nas100')">
+                <div>
+                  <div style="font-weight: 600;">NAS100 · 12 meses</div>
+                  <div class="muted-note" style="font-size: 0.78rem;">135 UP / 122 DOWN (n=257)</div>
+                </div>
+              </button>
+              <button type="button" class="btn btn-preset" id="preset-spx500" onclick="loadPreset('spx500')">
+                <div>
+                  <div style="font-weight: 600;">SPX500 · 12 meses</div>
+                  <div class="muted-note" style="font-size: 0.78rem;">132 UP / 125 DOWN (n=257)</div>
+                </div>
+              </button>
+              <button type="button" class="btn btn-preset" id="preset-backtest" onclick="loadPreset('backtest100')">
+                <div>
+                  <div style="font-weight: 600;">Backtest +2% / -1%</div>
+                  <div class="muted-note" style="font-size: 0.78rem;">55 Win / 45 Loss (n=100)</div>
+                </div>
+              </button>
+              <button type="button" class="btn btn-preset" id="preset-edge" onclick="loadPreset('edge220')">
+                <div>
+                  <div style="font-weight: 600;">Ventaja Estadística Real</div>
+                  <div class="muted-note" style="font-size: 0.78rem;">142 Win / 78 Loss (n=220)</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="well">
+            <div class="mode-bar" role="tablist" aria-label="Métodos de ingreso de datos">
+              <button type="button" class="mode-btn" role="tab" id="tab-manual" aria-selected="true" onclick="switchInputMode('manual')">Ingreso Manual / Pegar</button>
+              <button type="button" class="mode-btn" role="tab" id="tab-csv" aria-selected="false" onclick="switchInputMode('csv')">Cargar Archivo CSV</button>
+              <button type="button" class="mode-btn" role="tab" id="tab-summary" aria-selected="false" onclick="switchInputMode('summary')">Simular por Resumen</button>
+            </div>
+
+            <!-- Mode 1: Manual -->
+            <div id="pane-manual" class="stack-sm">
+              <div class="field-group">
+                <label class="field-label" for="manual-textarea">
+                  Retornos (%) separados por coma, espacio o línea · Opcional pares X, Y por línea (ej: mañana, tarde)
+                </label>
+                <textarea class="textarea-ctrl" id="manual-textarea" placeholder="Ejemplo simple: 1.25, -0.80, 0.45, -1.90&#10;Ejemplo pares (X, Y):&#10;0.42, -0.15&#10;-0.60, 0.30"></textarea>
+              </div>
+              <div class="controls-row">
+                <div class="field-group" style="flex: 1; min-width: 140px;">
+                  <label class="field-label" for="quick-add-ret">Agregar operación (%)</label>
+                  <input type="number" step="0.01" class="input-ctrl" id="quick-add-ret" placeholder="ej. 1.45">
+                </div>
+                <div class="field-group" style="flex: 1; min-width: 140px;">
+                  <label class="field-label" for="quick-add-x">Predictor X opcional (%)</label>
+                  <input type="number" step="0.01" class="input-ctrl" id="quick-add-x" placeholder="ej. 0.50">
+                </div>
+                <button type="button" class="btn" onclick="appendManualRow()">Añadir fila</button>
+                <button type="button" class="btn btn-primary" onclick="applyManualInput()">Aplicar muestra</button>
+              </div>
+            </div>
+
+            <!-- Mode 2: CSV Upload -->
+            <div id="pane-csv" class="stack-md hidden">
+              <div class="drop-zone" id="csv-drop-zone" tabindex="0" role="button" aria-label="Seleccionar o arrastrar archivo CSV" onclick="triggerCsvPicker()" onkeydown="handleDropKey(event)">
+                <input type="file" id="csv-file-input" accept=".csv,.txt" class="hidden" onchange="handleCsvFile(this.files)">
+                <div class="stack-sm" style="align-items: center;">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="color: var(--primary);"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <div style="font-weight: 600;">Haz clic o arrastra tu archivo CSV aquí</div>
+                  <div class="muted-note" style="font-size: 0.8rem;">Detecta columnas numéricas automáticamente (ej. <code>cambio_pct</code>, <code>retorno</code>, <code>cambio_manana</code>, <code>cambio_tarde</code>).</div>
+                </div>
+              </div>
+              <div id="csv-mapping-box" class="controls-row hidden">
+                <div class="field-group" style="flex: 1; min-width: 170px;">
+                  <label class="field-label" for="csv-col-y">Columna Principal (Retorno %)</label>
+                  <select class="select-ctrl" id="csv-col-y" onchange="applyCsvMapping()"></select>
+                </div>
+                <div class="field-group" style="flex: 1; min-width: 170px;">
+                  <label class="field-label" for="csv-col-x">Columna Predictor X (Pearson)</label>
+                  <select class="select-ctrl" id="csv-col-x" onchange="applyCsvMapping()"></select>
+                </div>
+                <button type="button" class="btn" onclick="downloadCsvTemplate()">Plantilla CSV</button>
+              </div>
+            </div>
+
+            <!-- Mode 3: Summary Simulator -->
+            <div id="pane-summary" class="stack-sm hidden">
+              <p class="muted-note">Si solo cuentas con tus métricas agregadas, genera una muestra reproducible para evaluar prueba binomial, IC y perfil de asimetría.</p>
+              <div class="controls-row">
+                <div class="field-group" style="flex: 1; min-width: 105px;">
+                  <label class="field-label" for="sum-up-count">Días / Wins (+)</label>
+                  <input type="number" min="0" max="5000" step="1" class="input-ctrl" id="sum-up-count" value="135">
+                </div>
+                <div class="field-group" style="flex: 1; min-width: 105px;">
+                  <label class="field-label" for="sum-down-count">Días / Loss (−)</label>
+                  <input type="number" min="0" max="5000" step="1" class="input-ctrl" id="sum-down-count" value="122">
+                </div>
+                <div class="field-group" style="flex: 1; min-width: 115px;">
+                  <label class="field-label" for="sum-up-mean">Media UP (%)</label>
+                  <input type="number" min="0.01" max="50" step="0.01" class="input-ctrl" id="sum-up-mean" value="1.06">
+                </div>
+                <div class="field-group" style="flex: 1; min-width: 115px;">
+                  <label class="field-label" for="sum-down-mean">Media DOWN (%)</label>
+                  <input type="number" min="-50" max="-0.01" step="0.01" class="input-ctrl" id="sum-down-mean" value="-1.10">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="applySummarySimulation()">Generar muestra</button>
+              </div>
+            </div>
+
+            <div id="input-feedback" class="inline-msg msg-info hidden" style="margin-top: var(--space-sm);" role="status"></div>
+          </div>
+        </div>
+
+        <!-- Right: Statistical Test Parameters -->
+        <div class="well stack-md">
+          <div>
+            <span class="data-label">Configuración de Contrastes Estadísticos</span>
+            <p class="muted-note" style="margin-top: var(--space-xs);">Ajusta el umbral de significancia, nivel de confianza e hipótesis nula de referencia.</p>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group" style="flex: 1; min-width: 130px;">
+              <label class="field-label" for="param-alpha">Significancia (α)</label>
+              <select class="select-ctrl" id="param-alpha" onchange="onParamChange()">
+                <option value="0.01">α = 0.01 (99% rigor)</option>
+                <option value="0.05" selected>α = 0.05 (estándar 5%)</option>
+                <option value="0.10">α = 0.10 (exploratorio)</option>
+              </select>
+            </div>
+            <div class="field-group" style="flex: 1; min-width: 130px;">
+              <label class="field-label" for="param-conf">Nivel Confianza IC</label>
+              <select class="select-ctrl" id="param-conf" onchange="onParamChange()">
+                <option value="0.90">90% (z = 1.645)</option>
+                <option value="0.95" selected>95% (z = 1.960)</option>
+                <option value="0.99">99% (z = 2.576)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="slider-p0">Hipótesis Nula H₀ (Proporción base p₀ %)</label>
+            <div class="slider-row">
+              <input type="range" id="slider-p0" min="10" max="90" step="1" value="50" oninput="syncP0FromSlider(this.value)">
+              <input type="number" id="input-p0" min="10" max="90" step="1" value="50" class="input-ctrl mono-val" oninput="syncP0FromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="stat-pair-grid">
+            <div class="mini-stat">
+              <span class="data-label">Observaciones (n)</span>
+              <div class="mini-stat-val" id="meta-n">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Retorno Medio</span>
+              <div class="mini-stat-val" id="meta-mean">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Desv. Estándar (σ)</span>
+              <div class="mini-stat-val" id="meta-std">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Modo Pearson</span>
+              <div class="mini-stat-val" id="meta-pearson-mode" style="font-size: 0.85rem;">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 1 & 2: BINOMIAL TEST & 95% CONFIDENCE INTERVAL -->
+    <section class="panel" aria-labelledby="sec-binom-title">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="sec-binom-title">1. Prueba Binomial (Dos Colas) e 2. Intervalo de Confianza</h2>
+          <p class="muted-note">¿Es la proporción de cierres o trades ganadores superior al azar (50%), o cae dentro del margen de ruido muestral?</p>
+        </div>
+        <span class="status-chip chip-neutral" id="clt-validity-chip">Aprox. Normal: —</span>
+      </div>
+
+      <div class="section-grid-7-5">
+        <div class="chart-box" id="binom-chart-wrap">
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-context);"></span>Distribución Nula B(n, p₀)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--error);"></span>Zona Crítica (α)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Observado (k)</span>
+          </div>
+          <svg id="svg-binomial" class="chart-svg" viewBox="0 0 680 260" role="img" aria-label="Distribución binomial bajo hipótesis nula"></svg>
+          <div class="chart-tooltip" id="tt-binomial"></div>
+        </div>
+
+        <div class="stack-md">
+          <div class="chart-box chart-box-compact" id="ic-chart-wrap">
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Intervalo de Confianza (Wald)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-3);"></span>Intervalo Wilson</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--error);"></span>Referencia p₀</span>
+            </div>
+            <svg id="svg-ic" class="chart-svg" viewBox="0 0 460 155" role="img" aria-label="Intervalo de confianza para la proporción de aciertos"></svg>
+            <div class="chart-tooltip" id="tt-ic"></div>
+          </div>
+
+          <div class="stat-pair-grid">
+            <div class="mini-stat">
+              <span class="data-label">P-Valor Exacto (2 colas)</span>
+              <div class="mini-stat-val" id="binom-pval-detail">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Error Estándar (SE)</span>
+              <div class="mini-stat-val" id="ic-se-detail">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Margen de Error</span>
+              <div class="mini-stat-val" id="ic-me-detail">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Límites Wald [Inf, Sup]</span>
+              <div class="mini-stat-val" id="ic-bounds-detail">—</div>
+            </div>
+          </div>
+
+          <div id="binom-interpretation" class="inline-msg msg-info"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3: SKEWNESS, KDE DENSITY & BOXPLOT -->
+    <section class="panel" aria-labelledby="sec-skew-title">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="sec-skew-title">3. Asimetría (Skewness), Densidad KDE y Boxplot de Retornos</h2>
+          <p class="muted-note">Aunque el conteo de días positivos parezca equilibrado, la cola izquierda puede ocultar caídas mucho más violentas que las subidas.</p>
+        </div>
+        <span class="status-chip chip-neutral" id="skew-chip">—</span>
+      </div>
+
+      <div class="section-grid-7-5">
+        <div class="chart-box" id="kde-chart-wrap">
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--error);"></span>Cola Negativa (&lt; 0%)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-2);"></span>Cola Positiva (&gt; 0%)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Curva KDE</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-3);"></span>Media (x̄)</span>
+          </div>
+          <svg id="svg-kde" class="chart-svg" viewBox="0 0 680 280" role="img" aria-label="Curva de densidad KDE de los retornos"></svg>
+          <div class="chart-tooltip" id="tt-kde"></div>
+        </div>
+
+        <div class="stack-md">
+          <div class="chart-box chart-box-compact" id="box-chart-wrap">
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Global</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-2);"></span>Subidas (UP)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-4);"></span>|Caídas| (|DOWN|)</span>
+            </div>
+            <svg id="svg-boxplot" class="chart-svg" viewBox="0 0 460 190" role="img" aria-label="Boxplot comparativo de magnitud entre subidas y caídas"></svg>
+            <div class="chart-tooltip" id="tt-boxplot"></div>
+          </div>
+
+          <div class="stat-pair-grid">
+            <div class="mini-stat">
+              <span class="data-label">Skewness (g₁)</span>
+              <div class="mini-stat-val" id="skew-val">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Ratio |DOWN| / UP</span>
+              <div class="mini-stat-val" id="ratio-val">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Media UP / Media DOWN</span>
+              <div class="mini-stat-val" id="means-up-down">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Mediana &amp; IQR</span>
+              <div class="mini-stat-val" id="median-iqr">—</div>
+            </div>
+          </div>
+
+          <div id="skew-interpretation" class="inline-msg msg-warn"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 4: PEARSON CORRELATION (CONTINUITY VS MEAN REVERSION) -->
+    <section class="panel" aria-labelledby="sec-pearson-title">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="sec-pearson-title">4. Correlación de Pearson: Continuidad vs Reversión a la Media</h2>
+          <p class="muted-note" id="pearson-subtitle">Evalúa si el movimiento inicial (ej. apertura/mañana o retorno t−1) predice la dirección del tramo siguiente.</p>
+        </div>
+        <span class="status-chip chip-neutral" id="pearson-chip">—</span>
+      </div>
+
+      <div class="section-grid-7-5">
+        <div class="chart-box" id="scatter-chart-wrap">
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Observaciones (X, Y)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-3);"></span>Recta de Regresión OLS</span>
+          </div>
+          <svg id="svg-scatter" class="chart-svg" viewBox="0 0 680 280" role="img" aria-label="Diagrama de dispersión y recta de regresión lineal"></svg>
+          <div class="chart-tooltip" id="tt-scatter"></div>
+        </div>
+
+        <div class="stack-md">
+          <div class="stat-pair-grid">
+            <div class="mini-stat">
+              <span class="data-label">Coeficiente r</span>
+              <div class="mini-stat-val" id="pearson-r">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">R² (Varianza explicada)</span>
+              <div class="mini-stat-val" id="pearson-r2">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">Estadístico t (gl)</span>
+              <div class="mini-stat-val" id="pearson-t">—</div>
+            </div>
+            <div class="mini-stat">
+              <span class="data-label">P-Valor Pearson</span>
+              <div class="mini-stat-val" id="pearson-p">—</div>
+            </div>
+          </div>
+
+          <div class="well stack-sm">
+            <span class="data-label">Criterio de Decisión Operativa</span>
+            <p class="muted-note" style="font-size: 0.85rem;">
+              • <strong>|r| &lt; 0.10 o p ≥ α:</strong> Ruido independiente — las estrategias de «si rompe, sigue» carecen de respaldo.<br>
+              • <strong>r &gt; 0.10 y p &lt; α:</strong> Continuidad / Momentum — el impulso inicial persiste.<br>
+              • <strong>r &lt; −0.10 y p &lt; α:</strong> Reversión a la media — el exceso inicial tiende a corregirse.
+            </p>
+          </div>
+
+          <div id="pearson-interpretation" class="inline-msg msg-info"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 5: BAYESIAN SIGNAL FILTER -->
+    <section class="panel" aria-labelledby="sec-bayes-title">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="sec-bayes-title">5. Filtro Bayesiano de Señales (Actualización a Priori → a Posteriori)</h2>
+          <p class="muted-note">Calcula la probabilidad real de una tendencia o trade ganador después de recibir una señal técnica, evitando la paradoja de la tasa base.</p>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="useEmpiricalWinRateAsPrior()">
+          Usar Win Rate observado (<span id="btn-prior-wr">52.5%</span>) como Prior
+        </button>
+      </div>
+
+      <div class="section-grid-5-7">
+        <!-- Left: Sliders -->
+        <div class="well stack-md">
+          <div class="field-group">
+            <label class="field-label" for="slider-prior">Probabilidad a Priori P(T) — Tasa base de tendencia real (%)</label>
+            <div class="slider-row">
+              <input type="range" id="slider-prior" min="1" max="95" step="0.5" value="30" oninput="syncPriorFromSlider(this.value)">
+              <input type="number" id="input-prior" min="1" max="95" step="0.5" value="30" class="input-ctrl mono-val" oninput="syncPriorFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="slider-sens">Sensibilidad P(S | T) — Acierto del indicador en tendencia (%)</label>
+            <div class="slider-row">
+              <input type="range" id="slider-sens" min="5" max="99" step="0.5" value="80" oninput="syncSensFromSlider(this.value)">
+              <input type="number" id="input-sens" min="5" max="99" step="0.5" value="80" class="input-ctrl mono-val" oninput="syncSensFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="slider-fpr">Falsos Positivos P(S | ¬T) — Señal falsa en rango/ruido (%)</label>
+            <div class="slider-row">
+              <input type="range" id="slider-fpr" min="1" max="95" step="0.5" value="20" oninput="syncFprFromSlider(this.value)">
+              <input type="number" id="input-fpr" min="1" max="95" step="0.5" value="20" class="input-ctrl mono-val" oninput="syncFprFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="well" style="background: var(--surface-container);">
+            <span class="data-label">Fórmula Aplicada</span>
+            <div class="mono-val" style="font-size: 0.84rem; margin-top: var(--space-xs); color: var(--on-surface);" id="bayes-formula-live">
+              P(T|S) = (0.80 × 0.30) / [0.80×0.30 + 0.20×0.70] = 63.16%
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Posterior, Decomposition & Natural Frequency Table -->
+        <div class="stack-md">
+          <div class="kpi-grid">
+            <div class="kpi-tile">
+              <span class="data-label">A Posteriori · 1 Señal P(T | S)</span>
+              <div class="metric-value delta-cyan" id="bayes-post1">—</div>
+              <div class="metric-delta" id="bayes-lift1">—</div>
+            </div>
+            <div class="kpi-tile">
+              <span class="data-label">Confirmación Dual P(T | S₁, S₂)</span>
+              <div class="metric-value delta-pos" id="bayes-post2">—</div>
+              <div class="metric-delta">2ª señal independiente</div>
+            </div>
+            <div class="kpi-tile">
+              <span class="data-label">Evidencia Total P(S)</span>
+              <div class="metric-value" id="bayes-evidence">—</div>
+              <div class="metric-delta" id="bayes-spec">Especificidad: —</div>
+            </div>
+          </div>
+
+          <div class="well stack-sm">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <span class="data-label">Descomposición de 1,000 Escenarios de Mercado</span>
+              <span class="mono-val" style="font-size: 0.8rem; color: var(--on-surface-variant);" id="bayes-fp-ratio">—</span>
+            </div>
+            <div class="decomp-bar" aria-label="Proporción de verdaderos positivos, falsos positivos y sin señal">
+              <div class="decomp-tp" id="bar-tp" style="width: 24%;"></div>
+              <div class="decomp-fp" id="bar-fp" style="width: 14%;"></div>
+              <div class="decomp-neg" id="bar-neg" style="width: 62%;"></div>
+            </div>
+            <div class="chart-legend" style="margin-bottom: 0; margin-top: var(--space-xs);">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--tertiary);"></span>Verdaderos Positivos (<span id="leg-tp">240</span>)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--error);"></span>Falsos Positivos (<span id="leg-fp">140</span>)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-context);"></span>Sin Señal (<span id="leg-ns">620</span>)</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Frecuencias Naturales (N = 1,000)</th>
+                  <th class="num-cell">Señal Positiva (S)</th>
+                  <th class="num-cell">Sin Señal (¬S)</th>
+                  <th class="num-cell">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tendencia Real (T)</td>
+                  <td class="num-cell delta-pos" id="tbl-tp">240</td>
+                  <td class="num-cell" id="tbl-fn">60</td>
+                  <td class="num-cell" id="tbl-t">300</td>
+                </tr>
+                <tr>
+                  <td>Ruptura Falsa / Ruido (¬T)</td>
+                  <td class="num-cell delta-err" id="tbl-fp">140</td>
+                  <td class="num-cell" id="tbl-tn">560</td>
+                  <td class="num-cell" id="tbl-nt">700</td>
+                </tr>
+                <tr>
+                  <td><strong>Total</strong></td>
+                  <td class="num-cell"><strong id="tbl-s">380</strong></td>
+                  <td class="num-cell"><strong id="tbl-ns">620</strong></td>
+                  <td class="num-cell"><strong>1,000</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="bayes-interpretation" class="inline-msg msg-info"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVE SAMPLE PREVIEW & SOURCES -->
+    <section class="panel" aria-labelledby="sec-sample-title">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="sec-sample-title">Registro de Muestra Activa y Nota Metodológica</h2>
+          <p class="muted-note">Vista previa de los registros analizados (primeras 12 filas). Puedes exportar el conjunto completo a CSV.</p>
+        </div>
+        <span class="mono-val muted-note" id="sample-count-label">—</span>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom: var(--space-md);">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Dirección</th>
+              <th class="num-cell">Retorno Principal (%)</th>
+              <th class="num-cell" id="tbl-col-x-head">Predictor X (%)</th>
+              <th class="num-cell">Clasificación Cola</th>
+            </tr>
+          </thead>
+          <tbody id="sample-preview-body"></tbody>
+        </table>
+      </div>
+
+      <p class="muted-note" style="font-size: 0.8125rem; line-height: 1.6;">
+        <strong>Metodología y fuentes:</strong> Contrastes binomiales exactos de dos colas, intervalos de confianza para proporciones (Wald y Wilson), asimetría de Fisher-Pearson (Skewness), estimación de densidad por núcleo gaussiano (KDE, regla de Silverman), correlación lineal de Pearson con prueba <em>t</em> exacta mediante función beta incompleta, y filtro bayesiano secuencial. Basado en modelos de análisis cuantitativo de sesgos de mercado (NAS100 y SPX500), guías de probabilidad de la Universitat Politècnica de València (UPV), Matemóvil, Fisimat y simulación aplicada en hojas de cálculo (CyTA y Microsoft Support). Herramienta educativa y analítica; el desempeño histórico no garantiza resultados futuros.
+      </p>
+    </section>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // STATE & PRESET GENERATORS (Grounded in Source Data)
+    // =========================================================================
+    const DEFAULT_STATE = {
+      presetId: `nas100`,
+      datasetLabel: `NAS100 (12 meses)`,
+      alpha: 0.05,
+      confLevel: 0.95,
+      p0Pct: 50,
+      inputMode: `manual`,
+      priorPct: 30,
+      sensPct: 80,
+      fprPct: 20,
+      records: []
+    };
+
+    let appState = Object.assign({}, DEFAULT_STATE);
+    let rawCsvData = null; // { headers: [], rows: [] }
+
+    // Deterministic PRNG (Mulberry32) so source presets reproduce exact properties
+    function createRng(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randNormal(rng, mean, std) {
+      let u1 = rng();
+      let u2 = rng();
+      if (u1 < 1e-12) u1 = 1e-12;
+      const z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+      return mean + z0 * std;
+    }
+
+    function buildSimulatedSeries(opts) {
+      const rng = createRng(opts.seed);
+      const dirs = [];
+      for (let i = 0; i < opts.nUp; i++) dirs.push(1);
+      for (let i = 0; i < opts.nDown; i++) dirs.push(-1);
+
+      // Fisher-Yates shuffle
+      for (let i = dirs.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = dirs[i];
+        dirs[i] = dirs[j];
+        dirs[j] = tmp;
+      }
+
+      const records = [];
+      let rawUp = [];
+      let rawDown = [];
+
+      for (let i = 0; i < dirs.length; i++) {
+        if (dirs[i] > 0) {
+          let v = Math.abs(randNormal(rng, opts.meanUp, opts.stdUp));
+          if (v < 0.05) v = 0.05;
+          rawUp.push(v);
+        } else {
+          let v = -Math.abs(randNormal(rng, Math.abs(opts.meanDown), opts.stdDown));
+          if (v > -0.05) v = -0.05;
+          rawDown.push(v);
+        }
+      }
+
+      // Normalize exact group means to match source parameters closely
+      const curUpMean = rawUp.reduce((a, b) => a + b, 0) / (rawUp.length || 1);
+      const curDownMean = rawDown.reduce((a, b) => a + b, 0) / (rawDown.length || 1);
+      rawUp = rawUp.map((v) => v * (opts.meanUp / curUpMean));
+      rawDown = rawDown.map((v) => v * (opts.meanDown / curDownMean));
+
+      let uIdx = 0;
+      let dIdx = 0;
+      for (let i = 0; i < dirs.length; i++) {
+        const ret = dirs[i] > 0 ? rawUp[uIdx++] : rawDown[dIdx++];
+        const xVal = randNormal(rng, 0.0, 0.65);
+        const yPaired = opts.pearsonTarget * xVal + Math.sqrt(Math.max(0.01, 1 - opts.pearsonTarget * opts.pearsonTarget)) * (ret * 0.55 + randNormal(rng, 0, 0.35));
+        records.push({
+          ret: Number(ret.toFixed(4)),
+          x: opts.hasPairedXY ? Number(xVal.toFixed(4)) : null,
+          yPaired: opts.hasPairedXY ? Number(yPaired.toFixed(4)) : null
+        });
+      }
+      return records;
+    }
+
+    function getPresetRecords(presetId) {
+      if (presetId === `nas100`) {
+        return {
+          label: `NAS100 (12 meses)`,
+          xLabel: `Cambio Mañana (%)`,
+          records: buildSimulatedSeries({
+            seed: 42,
+            nUp: 135,
+            nDown: 122,
+            meanUp: 1.062,
+            meanDown: -1.104,
+            stdUp: 0.72,
+            stdDown: 1.15,
+            hasPairedXY: true,
+            pearsonTarget: 0.02
+          })
+        };
+      }
+      if (presetId === `spx500`) {
+        return {
+          label: `SPX500 (12 meses)`,
+          xLabel: `Cambio Mañana (%)`,
+          records: buildSimulatedSeries({
+            seed: 108,
+            nUp: 132,
+            nDown: 125,
+            meanUp: 0.692,
+            meanDown: -0.686,
+            stdUp: 0.48,
+            stdDown: 0.80,
+            hasPairedXY: true,
+            pearsonTarget: -0.03
+          })
+        };
+      }
+      if (presetId === `backtest100`) {
+        const rng = createRng(77);
+        const list = [];
+        for (let i = 0; i < 55; i++) list.push(2.0);
+        for (let i = 0; i < 45; i++) list.push(-1.0);
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = list[i];
+          list[i] = list[j];
+          list[j] = tmp;
+        }
+        return {
+          label: `Backtest 100 Ops (+2% / -1%)`,
+          xLabel: `Retorno Previo t−1 (%)`,
+          records: list.map((r) => ({ ret: r, x: null, yPaired: null }))
+        };
+      }
+      return {
+        label: `Estrategia con Ventaja Real (n=220)`,
+        xLabel: `Impulso Apertura (%)`,
+        records: buildSimulatedSeries({
+          seed: 314,
+          nUp: 142,
+          nDown: 78,
+          meanUp: 1.38,
+          meanDown: -0.74,
+          stdUp: 0.78,
+          stdDown: 0.45,
+          hasPairedXY: true,
+          pearsonTarget: 0.36
+        })
+      };
+    }
+
+    // =========================================================================
+    // EXACT STATISTICAL MATH ENGINE
+    // =========================================================================
+    function lgamma(z) {
+      const g = 7;
+      const p = [
+        0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+        771.32342877765313, -176.61502916214059, 12.507343278686905,
+        -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+      ];
+      if (z < 0.5) {
+        return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z);
+      }
+      z -= 1;
+      let x = p[0];
+      for (let i = 1; i < g + 2; i++) {
+        x += p[i] / (z + i);
+      }
+      const t = z + g + 0.5;
+      return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+    }
+
+    function binomPmf(k, n, p) {
+      if (p <= 0) return k === 0 ? 1 : 0;
+      if (p >= 1) return k === n ? 1 : 0;
+      const logC = lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1);
+      return Math.exp(logC + k * Math.log(p) + (n - k) * Math.log(1 - p));
+    }
+
+    function binomTestTwoSided(k, n, p0) {
+      if (n <= 0) return 1;
+      const pObs = binomPmf(k, n, p0);
+      let pSum = 0;
+      for (let i = 0; i <= n; i++) {
+        const pi = binomPmf(i, n, p0);
+        if (pi <= pObs * (1 + 1e-10)) {
+          pSum += pi;
+        }
+      }
+      return Math.min(1, pSum);
+    }
+
+    // Acklam inverse normal CDF
+    function normInv(p) {
+      if (p <= 0) return -Infinity;
+      if (p >= 1) return Infinity;
+      const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02,
+        1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+      const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02,
+        6.680131188771972e+01, -1.328068155288572e+01];
+      const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00,
+        -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+      const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00,
+        3.754408661907416e+00];
+      const plow = 0.02425;
+      const phigh = 1 - plow;
+      let q;
+      let r;
+      if (p < plow) {
+        q = Math.sqrt(-2 * Math.log(p));
+        return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+          ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+      }
+      if (p <= phigh) {
+        q = p - 0.5;
+        r = q * q;
+        return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
+          (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+      }
+      q = Math.sqrt(-2 * Math.log(1 - p));
+      return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+        ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    }
+
+    // Regularized incomplete beta function for exact Student-t p-value
+    function betacf(a, b, x) {
+      const MAXIT = 200;
+      const EPS = 3e-14;
+      const FPMIN = 1e-30;
+      const qab = a + b;
+      const qap = a + 1;
+      const qam = a - 1;
+      let c = 1;
+      let d = 1 - (qab * x) / qap;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      d = 1 / d;
+      let h = d;
+      for (let m = 1; m <= MAXIT; m++) {
+        const m2 = 2 * m;
+        let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+        d = 1 + aa * d;
+        if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c;
+        if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d;
+        h *= d * c;
+        aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+        d = 1 + aa * d;
+        if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c;
+        if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d;
+        const del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < EPS) break;
+      }
+      return h;
+    }
+
+    function betainc(a, b, x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+      if (x < (a + 1) / (a + b + 2)) {
+        return (bt * betacf(a, b, x)) / a;
+      }
+      return 1 - (bt * betacf(b, a, 1 - x)) / b;
+    }
+
+    function quantileSorted(sorted, q) {
+      if (sorted.length === 0) return 0;
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      if (sorted[base + 1] !== undefined) {
+        return sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+      }
+      return sorted[base];
+    }
+
+    function summarizeArray(arr) {
+      const n = arr.length;
+      if (n === 0) return null;
+      const sorted = arr.slice().sort((a, b) => a - b);
+      const mean = arr.reduce((s, v) => s + v, 0) / n;
+      let m2 = 0;
+      let m3 = 0;
+      for (let i = 0; i < n; i++) {
+        const d = arr[i] - mean;
+        m2 += d * d;
+        m3 += d * d * d;
+      }
+      const varPop = m2 / n;
+      const stdPop = Math.sqrt(varPop);
+      const stdSample = n > 1 ? Math.sqrt(m2 / (n - 1)) : 0;
+      const skewness = varPop > 1e-12 ? (m3 / n) / Math.pow(varPop, 1.5) : 0;
+      const q1 = quantileSorted(sorted, 0.25);
+      const median = quantileSorted(sorted, 0.50);
+      const q3 = quantileSorted(sorted, 0.75);
+      const iqr = q3 - q1;
+      const lowFence = q1 - 1.5 * iqr;
+      const highFence = q3 + 1.5 * iqr;
+      const inliers = sorted.filter((v) => v >= lowFence && v <= highFence);
+      const whiskerLow = inliers.length ? inliers[0] : sorted[0];
+      const whiskerHigh = inliers.length ? inliers[inliers.length - 1] : sorted[n - 1];
+      const outliers = sorted.filter((v) => v < lowFence || v > highFence);
+      return {
+        n,
+        min: sorted[0],
+        max: sorted[n - 1],
+        mean,
+        stdPop,
+        stdSample,
+        skewness,
+        q1,
+        median,
+        q3,
+        iqr,
+        whiskerLow,
+        whiskerHigh,
+        outliers
+      };
+    }
+
+    function computeKDE(values, numPts) {
+      const n = values.length;
+      if (n === 0) return { xs: [], ys: [], h: 0.5 };
+      const stats = summarizeArray(values);
+      let spread = stats.stdSample;
+      if (stats.iqr > 1e-9) {
+        spread = Math.min(stats.stdSample || stats.iqr / 1.34, stats.iqr / 1.34);
+      }
+      if (spread < 1e-6) spread = 0.5;
+      const h = Math.max(0.05, 0.9 * spread * Math.pow(n, -0.2));
+      const xMin = stats.min - 2.6 * h;
+      const xMax = stats.max + 2.6 * h;
+      const xs = [];
+      const ys = [];
+      const invSqrt2Pi = 1 / Math.sqrt(2 * Math.PI);
+      for (let i = 0; i < numPts; i++) {
+        const x = xMin + (i / (numPts - 1)) * (xMax - xMin);
+        let sum = 0;
+        for (let j = 0; j < n; j++) {
+          const u = (x - values[j]) / h;
+          sum += Math.exp(-0.5 * u * u) * invSqrt2Pi;
+        }
+        xs.push(x);
+        ys.push(sum / (n * h));
+      }
+      return { xs, ys, h };
+    }
+
+    function computePearson(xs, ys) {
+      const n = Math.min(xs.length, ys.length);
+      if (n < 3) {
+        return { n, r: 0, r2: 0, t: 0, df: 0, pValue: 1, slope: 0, intercept: 0 };
+      }
+      let sx = 0;
+      let sy = 0;
+      for (let i = 0; i < n; i++) {
+        sx += xs[i];
+        sy += ys[i];
+      }
+      const mx = sx / n;
+      const my = sy / n;
+      let num = 0;
+      let dx2 = 0;
+      let dy2 = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = xs[i] - mx;
+        const dy = ys[i] - my;
+        num += dx * dy;
+        dx2 += dx * dx;
+        dy2 += dy * dy;
+      }
+      const denom = Math.sqrt(dx2 * dy2);
+      const r = denom > 1e-12 ? Math.max(-1, Math.min(1, num / denom)) : 0;
+      const r2 = r * r;
+      const df = n - 2;
+      let t = 0;
+      let pValue = 1;
+      if (Math.abs(r) >= 0.999999999) {
+        t = r > 0 ? 999 : -999;
+        pValue = 0;
+      } else {
+        t = r * Math.sqrt(df / (1 - r2));
+        pValue = betainc(df / 2, 0.5, df / (df + t * t));
+      }
+      const slope = dx2 > 1e-12 ? num / dx2 : 0;
+      const intercept = my - slope * mx;
+      return { n, r, r2, t, df, pValue, slope, intercept };
+    }
+
+    // =========================================================================
+    // FULL ANALYSIS & RENDERING PIPELINE
+    // =========================================================================
+    function analyzeAll() {
+      const recs = appState.records;
+      const n = recs.length;
+      if (n === 0) return;
+
+      const rets = recs.map((r) => r.ret);
+      const nUp = recs.filter((r) => r.ret > 0).length;
+      const nDown = recs.filter((r) => r.ret < 0).length;
+      const pHat = nUp / n;
+      const p0 = appState.p0Pct / 100;
+      const alpha = appState.alpha;
+      const conf = appState.confLevel;
+
+      // 1. Binomial
+      const binomPval = binomTestTwoSided(nUp, n, p0);
+      const binomSig = binomPval < alpha;
+      const np0 = n * p0;
+      const nq0 = n * (1 - p0);
+      const npq0 = n * p0 * (1 - p0);
+
+      // 2. Confidence Interval (Wald + Wilson)
+      const z = normInv((1 + conf) / 2);
+      const se = Math.sqrt((pHat * (1 - pHat)) / n);
+      const me = z * se;
+      const icLow = Math.max(0, pHat - me);
+      const icHigh = Math.min(1, pHat + me);
+      const containsP0 = icLow <= p0 && p0 <= icHigh;
+
+      const z2 = z * z;
+      const wDenom = 1 + z2 / n;
+      const wCenter = (pHat + z2 / (2 * n)) / wDenom;
+      const wHalf = (z * Math.sqrt((pHat * (1 - pHat)) / n + z2 / (4 * n * n))) / wDenom;
+      const wilsonLow = Math.max(0, wCenter - wHalf);
+      const wilsonHigh = Math.min(1, wCenter + wHalf);
+
+      // 3. Skewness & Extremism Ratio
+      const desc = summarizeArray(rets);
+      const upVals = rets.filter((v) => v > 0);
+      const downVals = rets.filter((v) => v < 0);
+      const absDownVals = downVals.map((v) => Math.abs(v));
+      const meanUp = upVals.length ? upVals.reduce((a, b) => a + b, 0) / upVals.length : 0;
+      const meanDown = downVals.length ? downVals.reduce((a, b) => a + b, 0) / downVals.length : 0;
+      const ratioExt = meanUp > 1e-9 ? Math.abs(meanDown) / meanUp : 0;
+
+      // 4. Pearson Correlation
+      const paired = recs.filter((r) => r.x !== null && r.yPaired !== null);
+      let pearsonXs = [];
+      let pearsonYs = [];
+      let pearsonModeLabel = ``;
+      let pearsonXLabel = `X (%)`;
+      let pearsonYLabel = `Y (%)`;
+
+      if (paired.length >= 5) {
+        pearsonXs = paired.map((r) => r.x);
+        pearsonYs = paired.map((r) => r.yPaired);
+        pearsonModeLabel = `Pares (X, Y) · n=${paired.length}`;
+        pearsonXLabel = appState.xLabel || `Predictor X (%)`;
+        pearsonYLabel = `Resultado Y (%)`;
+      } else {
+        for (let i = 1; i < rets.length; i++) {
+          pearsonXs.push(rets[i - 1]);
+          pearsonYs.push(rets[i]);
+        }
+        pearsonModeLabel = `Autocorrelación Lag-1 · n=${pearsonXs.length}`;
+        pearsonXLabel = `Retorno previo r(t−1) (%)`;
+        pearsonYLabel = `Retorno siguiente r(t) (%)`;
+      }
+      const pearson = computePearson(pearsonXs, pearsonYs);
+      const pearsonSig = pearson.pValue < alpha;
+
+      // 5. Update Top Verdict & KPIs
+      renderVerdictAndKpis({
+        n, nUp, nDown, pHat, p0, alpha, conf, binomPval, binomSig,
+        icLow, icHigh, containsP0, desc, meanUp, meanDown, ratioExt,
+        pearson, pearsonSig, pearsonModeLabel
+      });
+
+      // 6. Render Module 1 & 2
+      renderBinomialAndIC({
+        n, nUp, pHat, p0, alpha, conf, binomPval, binomSig,
+        np0, nq0, npq0, se, me, icLow, icHigh, wilsonLow, wilsonHigh, containsP0
+      });
+
+      // 7. Render Module 3
+      renderSkewAndDist({
+        rets, desc, upVals, absDownVals, meanUp, meanDown, ratioExt
+      });
+
+      // 8. Render Module 4
+      renderPearsonSection({
+        xs: pearsonXs, ys: pearsonYs, pearson, pearsonSig, alpha,
+        xLabel: pearsonXLabel, yLabel: pearsonYLabel, modeLabel: pearsonModeLabel
+      });
+
+      // 9. Render Module 5 (Bayes)
+      renderBayes(pHat);
+
+      // 10. Sample table
+      renderSamplePreview(recs);
+    }
+
+    function renderVerdictAndKpis(d) {
+      const chip = document.getElementById(`global-status-chip`);
+      const title = document.getElementById(`global-verdict-title`);
+      const list = document.getElementById(`global-verdict-list`);
+      const btnPriorWr = document.getElementById(`btn-prior-wr`);
+      if (btnPriorWr) btnPriorWr.textContent = `${(d.pHat * 100).toFixed(1)}%`;
+
+      // Determine headline diagnosis
+      if (chip && title && list) {
+        let chipClass = `status-chip chip-warning`;
+        let chipText = `Sin Sesgo Direccional Confirmado`;
+        let verdictText = `La tasa de acierto (${(d.pHat * 100).toFixed(1)}%) es estadísticamente indistinguible del azar (p = ${d.binomPval.toFixed(3)}).`;
+
+        if (d.binomSig && d.pHat > d.p0) {
+          chipClass = `status-chip chip-positive`;
+          chipText = `Ventaja Direccional Significativa`;
+          verdictText = `Existe evidencia estadística contra el azar: p = ${d.binomPval < 0.001 ? `< 0.001` : d.binomPval.toFixed(4)} (< α=${d.alpha}).`;
+        } else if (d.binomSig && d.pHat < d.p0) {
+          chipClass = `status-chip chip-error`;
+          chipText = `Sesgo Negativo Significativo`;
+          verdictText = `La proporción de aciertos (${(d.pHat * 100).toFixed(1)}%) es significativamente inferior a ${(d.p0 * 100).toFixed(0)}%.`;
+        } else if (d.desc.skewness < -0.15) {
+          verdictText = `No hay sesgo alcista (p = ${d.binomPval.toFixed(3)}), pero sí asimetría negativa en las caídas.`;
+        }
+
+        chip.className = chipClass;
+        chip.textContent = chipText;
+        title.textContent = verdictText;
+
+        const bullets = [
+          `1. Binomial: ${d.binomSig ? `Rechaza H₀ (p=${d.binomPval.toFixed(4)})` : `No rechaza H₀ (p=${d.binomPval.toFixed(3)}) — compatible con moneda justa`}.`,
+          `2. IC ${(d.conf * 100).toFixed(0)}%: [${(d.icLow * 100).toFixed(1)}%, ${(d.icHigh * 100).toFixed(1)}%] ${d.containsP0 ? `contiene el ${(d.p0 * 100).toFixed(0)}%` : `excluye el ${(d.p0 * 100).toFixed(0)}%`}.`,
+          `3. Skewness: ${d.desc.skewness.toFixed(2)} · Caídas ${d.ratioExt.toFixed(2)}× vs subidas.`,
+          `4. Pearson: r = ${d.pearson.r.toFixed(3)} (${d.pearsonSig && Math.abs(d.pearson.r) >= 0.1 ? (d.pearson.r > 0 ? `continuidad` : `reversión`) : `sin predicción lineal`}).`
+        ];
+        list.innerHTML = bullets.map((b) => `<li><span style="color:var(--primary);">▸</span><span>${b}</span></li>`).join(``);
+      }
+
+      // KPIs
+      setText(`kpi-winrate`, `${(d.pHat * 100).toFixed(1)}%`);
+      setText(`kpi-counts`, `${d.nUp} UP / ${d.nDown} DOWN (n=${d.n})`);
+      setText(`kpi-pvalue`, d.binomPval < 0.0001 ? `< 0.0001` : d.binomPval.toFixed(4));
+      setTextClass(`kpi-pvalue-note`, d.binomSig ? `Significativo (< α=${d.alpha})` : `Azar probable (≥ α=${d.alpha})`, d.binomSig ? `metric-delta delta-pos` : `metric-delta delta-warn`);
+      setText(`kpi-ic-label`, `IC ${(d.conf * 100).toFixed(0)}% Proporción`);
+      setText(`kpi-ic`, `${(d.icLow * 100).toFixed(1)}–${(d.icHigh * 100).toFixed(1)}%`);
+      setTextClass(`kpi-ic-note`, d.containsP0 ? `Incluye ${(d.p0 * 100).toFixed(0)}% (sin ventaja)` : `Excluye ${(d.p0 * 100).toFixed(0)}%`, d.containsP0 ? `metric-delta delta-warn` : `metric-delta delta-pos`);
+      setText(`kpi-skew`, d.desc.skewness.toFixed(3));
+      setTextClass(`kpi-ratio-note`, `Ratio caídas: ${d.ratioExt.toFixed(2)}×`, d.desc.skewness < -0.15 ? `metric-delta delta-err` : `metric-delta delta-pos`);
+      setText(`kpi-pearson`, d.pearson.r.toFixed(3));
+      setTextClass(`kpi-pearson-note`, `p=${d.pearson.pValue < 0.001 ? `<0.001` : d.pearson.pValue.toFixed(3)} · ${Math.abs(d.pearson.r) < 0.1 || !d.pearsonSig ? `Sin relación` : (d.pearson.r > 0 ? `Continuidad` : `Reversión`)}`, d.pearsonSig && Math.abs(d.pearson.r) >= 0.1 ? `metric-delta delta-cyan` : `metric-delta`);
+
+      // Meta stats
+      setText(`meta-n`, `${d.n}`);
+      setText(`meta-mean`, `${d.desc.mean >= 0 ? `+` : ``}${d.desc.mean.toFixed(3)}%`);
+      setText(`meta-std`, `${d.desc.stdSample.toFixed(3)}%`);
+      setText(`meta-pearson-mode`, d.pearsonModeLabel);
+    }
+
+    function renderBinomialAndIC(d) {
+      // CLT validity check (UPV RIUNET rule np(1-p)>=9 vs classic >=5)
+      const cltChip = document.getElementById(`clt-validity-chip`);
+      if (cltChip) {
+        if (d.npq0 >= 9) {
+          cltChip.className = `status-chip chip-positive`;
+          cltChip.textContent = `TCL válido: np(1−p) = ${d.npq0.toFixed(1)} ≥ 9`;
+        } else if (d.np0 >= 5 && d.nq0 >= 5) {
+          cltChip.className = `status-chip chip-cyan`;
+          cltChip.textContent = `TCL moderado: np=${d.np0.toFixed(1)}, nq=${d.nq0.toFixed(1)} ≥ 5`;
+        } else {
+          cltChip.className = `status-chip chip-warning`;
+          cltChip.textContent = `Muestra pequeña: usar prueba exacta`;
+        }
+      }
+
+      setText(`binom-pval-detail`, d.binomPval < 0.0001 ? `< 0.0001` : d.binomPval.toFixed(5));
+      setText(`ic-se-detail`, `${(d.se * 100).toFixed(2)}%`);
+      setText(`ic-me-detail`, `±${(d.me * 100).toFixed(2)}%`);
+      setText(`ic-bounds-detail`, `[${(d.icLow * 100).toFixed(1)}%, ${(d.icHigh * 100).toFixed(1)}%]`);
+
+      const msgEl = document.getElementById(`binom-interpretation`);
+      if (msgEl) {
+        if (d.binomSig) {
+          msgEl.className = `inline-msg msg-ok`;
+          msgEl.innerHTML = `<span><strong>Conclusión Binomial e IC:</strong> Con <strong>${d.nUp}</strong> éxitos de <strong>${d.n}</strong> (<strong>${(d.pHat * 100).toFixed(2)}%</strong>), el p-valor exacto (<strong>${d.binomPval.toFixed(5)}</strong>) es menor que α = ${d.alpha}. El intervalo [${(d.icLow * 100).toFixed(1)}%, ${(d.icHigh * 100).toFixed(1)}%] ${d.containsP0 ? `roza` : `no incluye`} la línea del ${(d.p0 * 100).toFixed(0)}%.</span>`;
+        } else {
+          msgEl.className = `inline-msg msg-warn`;
+          msgEl.innerHTML = `<span><strong>Conclusión Binomial e IC:</strong> Con <strong>${d.nUp}</strong> de <strong>${d.n}</strong> (<strong>${(d.pHat * 100).toFixed(2)}%</strong>), el p-valor es <strong>${d.binomPval.toFixed(4)} ≥ ${d.alpha}</strong> y el IC del ${(d.conf * 100).toFixed(0)}% [${(d.icLow * 100).toFixed(1)}%, ${(d.icHigh * 100).toFixed(1)}%] contiene el ${(d.p0 * 100).toFixed(0)}%. No podemos afirmar ventaja direccional sobre el azar.</span>`;
+        }
+      }
+
+      // Draw Binomial PMF SVG
+      const svg = document.getElementById(`svg-binomial`);
+      if (svg) {
+        const W = 680;
+        const H = 260;
+        const padL = 48;
+        const padR = 20;
+        const padT = 22;
+        const padB = 38;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const mean = d.n * d.p0;
+        const sd = Math.sqrt(Math.max(1, d.n * d.p0 * (1 - d.p0)));
+        const kMin = Math.max(0, Math.min(d.nUp - 2, Math.floor(mean - 4 * sd)));
+        const kMax = Math.min(d.n, Math.max(d.nUp + 2, Math.ceil(mean + 4 * sd)));
+
+        const bars = [];
+        let maxP = 0;
+        // Critical threshold for 2-sided alpha
+        const probsAll = [];
+        for (let i = 0; i <= d.n; i++) probsAll.push({ k: i, p: binomPmf(i, d.n, d.p0) });
+        const sortedProbs = probsAll.slice().sort((a, b) => a.p - b.p);
+        let cumAlpha = 0;
+        const critSet = new Set();
+        for (let i = 0; i < sortedProbs.length; i++) {
+          if (cumAlpha + sortedProbs[i].p <= d.alpha + 1e-12) {
+            cumAlpha += sortedProbs[i].p;
+            critSet.add(sortedProbs[i].k);
+          } else {
+            break;
+          }
+        }
+
+        for (let k = kMin; k <= kMax; k++) {
+          const p = probsAll[k].p;
+          if (p > maxP) maxP = p;
+          bars.push({ k, p, isCrit: critSet.has(k), isObs: k === d.nUp });
+        }
+        if (maxP <= 0) maxP = 0.1;
+
+        const barW = Math.max(2, plotW / bars.length - 1.5);
+        let out = ``;
+
+        // Horizontal gridlines
+        for (let g = 0; g <= 4; g++) {
+          const y = padT + plotH - (g / 4) * plotH;
+          const val = ((g / 4) * maxP * 100).toFixed(1);
+          out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--outline-variant)" stroke-width="1"/>`;
+          out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${val}%</text>`;
+        }
+
+        // Bars
+        bars.forEach((b, idx) => {
+          const x = padL + (idx / bars.length) * plotW;
+          const bh = (b.p / maxP) * plotH;
+          const y = padT + plotH - bh;
+          let fill = `var(--data-context)`;
+          if (b.isCrit) fill = `var(--error)`;
+          if (b.isObs) fill = `var(--data-1)`;
+          out += `<rect class="binom-bar" data-k="${b.k}" data-p="${(b.p * 100).toFixed(3)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, bh).toFixed(1)}" rx="2" fill="${fill}" opacity="${b.isObs ? 1 : (b.isCrit ? 0.8 : 0.65)}"/>`;
+        });
+
+        // Observed marker line
+        const obsIdx = bars.findIndex((b) => b.k === d.nUp);
+        if (obsIdx >= 0) {
+          const ox = padL + (obsIdx / bars.length) * plotW + barW / 2;
+          out += `<line x1="${ox.toFixed(1)}" y1="${padT}" x2="${ox.toFixed(1)}" y2="${padT + plotH}" stroke="var(--data-1)" stroke-width="2" stroke-dasharray="4 3"/>`;
+          out += `<text x="${Math.min(W - 90, Math.max(padL + 10, ox))}" y="${padT - 6}" text-anchor="middle" fill="var(--data-1)" font-family="var(--font-label)" font-size="11" font-weight="600">Observado k=${d.nUp}</text>`;
+        }
+
+        // X axis ticks
+        const step = Math.max(1, Math.round(bars.length / 7));
+        for (let i = 0; i < bars.length; i += step) {
+          const x = padL + (i / bars.length) * plotW + barW / 2;
+          out += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${bars[i].k}</text>`;
+        }
+        out += `<text x="${padL + plotW / 2}" y="${H - 1}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Número de éxitos (k) bajo H₀: p₀ = ${(d.p0 * 100).toFixed(0)}%</text>`;
+
+        svg.innerHTML = out;
+        bindSvgTooltip(svg, `tt-binomial`, `binom-chart-wrap`, `.binom-bar`, (el) => {
+          return `k = ${el.dataset.k} éxitos · P(X=k) = ${el.dataset.p}%`;
+        });
+      }
+
+      // Draw IC Gauge SVG
+      const svgIc = document.getElementById(`svg-ic`);
+      if (svgIc) {
+        const W = 460;
+        const H = 155;
+        const padL = 36;
+        const padR = 24;
+        const plotW = W - padL - padR;
+
+        const minX = Math.max(0, Math.min(d.icLow, d.p0) - 0.08);
+        const maxX = Math.min(1, Math.max(d.icHigh, d.p0) + 0.08);
+        const span = Math.max(0.15, maxX - minX);
+        const toX = (p) => padL + ((p - minX) / span) * plotW;
+
+        let out = ``;
+        // Axis ticks
+        for (let g = 0; g <= 4; g++) {
+          const p = minX + (g / 4) * span;
+          const x = toX(p);
+          out += `<line x1="${x.toFixed(1)}" y1="22" x2="${x.toFixed(1)}" y2="118" stroke="var(--outline-variant)" stroke-width="1"/>`;
+          out += `<text x="${x.toFixed(1)}" y="136" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${(p * 100).toFixed(0)}%</text>`;
+        }
+
+        // Null p0 line
+        const x0 = toX(d.p0);
+        out += `<line x1="${x0.toFixed(1)}" y1="16" x2="${x0.toFixed(1)}" y2="122" stroke="var(--error)" stroke-width="2" stroke-dasharray="5 3"/>`;
+        out += `<text x="${x0.toFixed(1)}" y="12" text-anchor="middle" fill="var(--error)" font-family="var(--font-label)" font-size="10" font-weight="600">H₀ ${(d.p0 * 100).toFixed(0)}%</text>`;
+
+        // Wald row (y = 52)
+        const wx1 = toX(d.icLow);
+        const wx2 = toX(d.icHigh);
+        const xHat = toX(d.pHat);
+        out += `<text x="${padL}" y="38" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">WALD ${(d.conf * 100).toFixed(0)}%: [${(d.icLow * 100).toFixed(1)}%, ${(d.icHigh * 100).toFixed(1)}%]</text>`;
+        out += `<line x1="${wx1.toFixed(1)}" y1="52" x2="${wx2.toFixed(1)}" y2="52" stroke="var(--data-1)" stroke-width="4" stroke-linecap="round"/>`;
+        out += `<line x1="${wx1.toFixed(1)}" y1="45" x2="${wx1.toFixed(1)}" y2="59" stroke="var(--data-1)" stroke-width="2"/>`;
+        out += `<line x1="${wx2.toFixed(1)}" y1="45" x2="${wx2.toFixed(1)}" y2="59" stroke="var(--data-1)" stroke-width="2"/>`;
+        out += `<circle cx="${xHat.toFixed(1)}" cy="52" r="5" fill="var(--on-surface)" stroke="var(--data-1)" stroke-width="2"/>`;
+
+        // Wilson row (y = 96)
+        const lx1 = toX(d.wilsonLow);
+        const lx2 = toX(d.wilsonHigh);
+        out += `<text x="${padL}" y="82" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">WILSON ${(d.conf * 100).toFixed(0)}%: [${(d.wilsonLow * 100).toFixed(1)}%, ${(d.wilsonHigh * 100).toFixed(1)}%]</text>`;
+        out += `<line x1="${lx1.toFixed(1)}" y1="96" x2="${lx2.toFixed(1)}" y2="96" stroke="var(--data-3)" stroke-width="4" stroke-linecap="round"/>`;
+        out += `<circle cx="${xHat.toFixed(1)}" cy="96" r="4.5" fill="var(--on-surface)" stroke="var(--data-3)" stroke-width="2"/>`;
+
+        svgIc.innerHTML = out;
+      }
+    }
+
+    function renderSkewAndDist(d) {
+      const skew = d.desc.skewness;
+      const chip = document.getElementById(`skew-chip`);
+      if (chip) {
+        if (skew < -0.5) {
+          chip.className = `status-chip chip-error`;
+          chip.textContent = `Skewness Negativa Fuerte (${skew.toFixed(2)})`;
+        } else if (skew < -0.1) {
+          chip.className = `status-chip chip-warning`;
+          chip.textContent = `Skewness Negativa Leve (${skew.toFixed(2)})`;
+        } else if (skew > 0.1) {
+          chip.className = `status-chip chip-positive`;
+          chip.textContent = `Skewness Positiva (${skew.toFixed(2)})`;
+        } else {
+          chip.className = `status-chip chip-cyan`;
+          chip.textContent = `Distribución Simétrica (${skew.toFixed(2)})`;
+        }
+      }
+
+      setText(`skew-val`, skew.toFixed(3));
+      setText(`ratio-val`, `${d.ratioExt.toFixed(2)}×`);
+      setText(`means-up-down`, `+${d.meanUp.toFixed(2)}% / ${d.meanDown.toFixed(2)}%`);
+      setText(`median-iqr`, `${d.desc.median.toFixed(2)}% / ${d.desc.iqr.toFixed(2)}%`);
+
+      const msgEl = document.getElementById(`skew-interpretation`);
+      if (msgEl) {
+        if (skew < -0.1) {
+          msgEl.className = `inline-msg msg-warn`;
+          msgEl.innerHTML = `<span><strong>Trampa de Asimetría Detectada:</strong> La cola izquierda es más pesada (g₁ = ${skew.toFixed(3)}). En promedio, las caídas (${d.meanDown.toFixed(2)}%) son <strong>${d.ratioExt.toFixed(2)} veces</strong> de la magnitud de las subidas (+${d.meanUp.toFixed(2)}%).</span>`;
+        } else if (skew > 0.1) {
+          msgEl.className = `inline-msg msg-ok`;
+          msgEl.innerHTML = `<span><strong>Asimetría Favorable (Cola Derecha):</strong> g₁ = ${skew.toFixed(3)}. Las subidas promedio (+${d.meanUp.toFixed(2)}%) superan en intensidad a las caídas (${d.meanDown.toFixed(2)}%), generando un ratio caída/subida de ${d.ratioExt.toFixed(2)}×.</span>`;
+        } else {
+          msgEl.className = `inline-msg msg-info`;
+          msgEl.innerHTML = `<span><strong>Distribución Simétrica:</strong> g₁ = ${skew.toFixed(3)}. No se observa sesgo extremo en ninguna cola (ratio ${d.ratioExt.toFixed(2)}×).</span>`;
+        }
+      }
+
+      // 1. KDE SVG
+      const svgKde = document.getElementById(`svg-kde`);
+      if (svgKde) {
+        const kde = computeKDE(d.rets, 110);
+        const W = 680;
+        const H = 280;
+        const padL = 48;
+        const padR = 20;
+        const padT = 22;
+        const padB = 38;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const xMin = kde.xs[0];
+        const xMax = kde.xs[kde.xs.length - 1];
+        const yMax = Math.max(0.01, Math.max(...kde.ys) * 1.12);
+        const toX = (v) => padL + ((v - xMin) / (xMax - xMin || 1)) * plotW;
+        const toY = (v) => padT + plotH - (v / yMax) * plotH;
+
+        let out = ``;
+        // Gridlines
+        for (let g = 0; g <= 4; g++) {
+          const y = padT + plotH - (g / 4) * plotH;
+          const val = ((g / 4) * yMax).toFixed(2);
+          out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--outline-variant)" stroke-width="1"/>`;
+          out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${val}</text>`;
+        }
+
+        // Split areas < 0 and >= 0
+        const negPts = [];
+        const posPts = [];
+        const allPts = [];
+        for (let i = 0; i < kde.xs.length; i++) {
+          const px = toX(kde.xs[i]);
+          const py = toY(kde.ys[i]);
+          allPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+          if (kde.xs[i] <= 0) negPts.push({ x: px, y: py });
+          if (kde.xs[i] >= 0) posPts.push({ x: px, y: py });
+        }
+
+        const baseLineY = (padT + plotH).toFixed(1);
+        if (negPts.length > 1) {
+          const xZero = Math.min(W - padR, Math.max(padL, toX(0)));
+          const dNeg = `M ${negPts[0].x.toFixed(1)} ${baseLineY} ` +
+            negPts.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(` `) +
+            ` L ${xZero.toFixed(1)} ${baseLineY} Z`;
+          out += `<path d="${dNeg}" fill="var(--error)" opacity="0.22"/>`;
+        }
+        if (posPts.length > 1) {
+          const xZero = Math.min(W - padR, Math.max(padL, toX(0)));
+          const dPos = `M ${xZero.toFixed(1)} ${baseLineY} ` +
+            posPts.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(` `) +
+            ` L ${posPts[posPts.length - 1].x.toFixed(1)} ${baseLineY} Z`;
+          out += `<path d="${dPos}" fill="var(--data-2)" opacity="0.20"/>`;
+        }
+
+        // KDE Stroke
+        out += `<polyline fill="none" stroke="var(--data-1)" stroke-width="2.4" points="${allPts.join(` `)}"/>`;
+
+        // Zero reference line
+        if (xMin < 0 && xMax > 0) {
+          const zx = toX(0);
+          out += `<line x1="${zx.toFixed(1)}" y1="${padT}" x2="${zx.toFixed(1)}" y2="${baseLineY}" stroke="var(--on-surface-variant)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+          out += `<text x="${zx.toFixed(1)}" y="${padT - 6}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">0%</text>`;
+        }
+
+        // Mean marker
+        const mx = toX(d.desc.mean);
+        out += `<line x1="${mx.toFixed(1)}" y1="${padT + 8}" x2="${mx.toFixed(1)}" y2="${baseLineY}" stroke="var(--data-3)" stroke-width="2"/>`;
+        out += `<text x="${Math.min(W - 60, Math.max(padL + 40, mx))}" y="${padT + 14}" text-anchor="middle" fill="var(--data-3)" font-family="var(--font-label)" font-size="10" font-weight="600">x̄ = ${d.desc.mean.toFixed(2)}%</text>`;
+
+        // X ticks
+        for (let g = 0; g <= 6; g++) {
+          const xv = xMin + (g / 6) * (xMax - xMin);
+          const xp = toX(xv);
+          out += `<text x="${xp.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${xv.toFixed(1)}%</text>`;
+        }
+        out += `<text x="${padL + plotW / 2}" y="${H - 1}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Cambio porcentual / Retorno (%) · Ancho banda h=${kde.h.toFixed(2)}</text>`;
+
+        // Interactive hover hit slices
+        const sliceW = plotW / 36;
+        for (let i = 0; i < 36; i++) {
+          const idx = Math.min(kde.xs.length - 1, Math.round((i / 35) * (kde.xs.length - 1)));
+          const sx = padL + i * sliceW;
+          out += `<rect class="kde-hit" data-x="${kde.xs[idx].toFixed(2)}" data-y="${kde.ys[idx].toFixed(3)}" x="${sx.toFixed(1)}" y="${padT}" width="${sliceW.toFixed(1)}" height="${plotH}" fill="transparent"/>`;
+        }
+
+        svgKde.innerHTML = out;
+        bindSvgTooltip(svgKde, `tt-kde`, `kde-chart-wrap`, `.kde-hit`, (el) => {
+          return `Retorno: ${el.dataset.x}% · Densidad KDE: ${el.dataset.y}`;
+        });
+      }
+
+      // 2. Boxplot SVG (Global, UP, |DOWN|)
+      const svgBox = document.getElementById(`svg-boxplot`);
+      if (svgBox) {
+        const sGlobal = d.desc;
+        const sUp = summarizeArray(d.upVals) || sGlobal;
+        const sDown = summarizeArray(d.absDownVals) || sGlobal;
+        const groups = [
+          { label: `Global`, stats: sGlobal, color: `var(--data-1)`, y: 42 },
+          { label: `Subidas (+)`, stats: sUp, color: `var(--data-2)`, y: 92 },
+          { label: `|Caídas| (−)`, stats: sDown, color: `var(--data-4)`, y: 142 }
+        ];
+
+        const W = 460;
+        const H = 190;
+        const padL = 86;
+        const padR = 20;
+        const plotW = W - padL - padR;
+
+        let gMin = Math.min(sGlobal.min, sUp.min, sDown.min);
+        let gMax = Math.max(sGlobal.max, sUp.max, sDown.max);
+        if (Math.abs(gMax - gMin) < 0.2) { gMin -= 1; gMax += 1; }
+        const span = gMax - gMin;
+        gMin -= span * 0.05;
+        gMax += span * 0.05;
+        const toX = (v) => padL + ((v - gMin) / (gMax - gMin)) * plotW;
+
+        let out = ``;
+        for (let g = 0; g <= 4; g++) {
+          const val = gMin + (g / 4) * (gMax - gMin);
+          const x = toX(val);
+          out += `<line x1="${x.toFixed(1)}" y1="16" x2="${x.toFixed(1)}" y2="164" stroke="var(--outline-variant)" stroke-width="1"/>`;
+          out += `<text x="${x.toFixed(1)}" y="180" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${val.toFixed(1)}%</text>`;
+        }
+
+        if (gMin < 0 && gMax > 0) {
+          const zx = toX(0);
+          out += `<line x1="${zx.toFixed(1)}" y1="16" x2="${zx.toFixed(1)}" y2="164" stroke="var(--on-surface-variant)" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+        }
+
+        groups.forEach((grp) => {
+          const s = grp.stats;
+          const xLow = toX(s.whiskerLow);
+          const xQ1 = toX(s.q1);
+          const xMed = toX(s.median);
+          const xQ3 = toX(s.q3);
+          const xHigh = toX(s.whiskerHigh);
+          const boxH = 22;
+          const yTop = grp.y - boxH / 2;
+
+          out += `<text x="${padL - 8}" y="${grp.y + 4}" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${grp.label}</text>`;
+          // Whiskers
+          out += `<line x1="${xLow.toFixed(1)}" y1="${grp.y}" x2="${xQ1.toFixed(1)}" y2="${grp.y}" stroke="${grp.color}" stroke-width="1.6"/>`;
+          out += `<line x1="${xQ3.toFixed(1)}" y1="${grp.y}" x2="${xHigh.toFixed(1)}" y2="${grp.y}" stroke="${grp.color}" stroke-width="1.6"/>`;
+          out += `<line x1="${xLow.toFixed(1)}" y1="${grp.y - 6}" x2="${xLow.toFixed(1)}" y2="${grp.y + 6}" stroke="${grp.color}" stroke-width="1.6"/>`;
+          out += `<line x1="${xHigh.toFixed(1)}" y1="${grp.y - 6}" x2="${xHigh.toFixed(1)}" y2="${grp.y + 6}" stroke="${grp.color}" stroke-width="1.6"/>`;
+          // Box
+          out += `<rect class="box-hit" data-info="${grp.label}: Q1=${s.q1.toFixed(2)}% | Med=${s.median.toFixed(2)}% | Q3=${s.q3.toFixed(2)}% | Outliers=${s.outliers.length}" x="${xQ1.toFixed(1)}" y="${yTop}" width="${Math.max(2, xQ3 - xQ1).toFixed(1)}" height="${boxH}" rx="3" fill="${grp.color}" fill-opacity="0.22" stroke="${grp.color}" stroke-width="1.8"/>`;
+          // Median line
+          out += `<line x1="${xMed.toFixed(1)}" y1="${yTop}" x2="${xMed.toFixed(1)}" y2="${yTop + boxH}" stroke="var(--on-surface)" stroke-width="2.2"/>`;
+          // Outliers (cap to 25 dots for crispness)
+          s.outliers.slice(0, 25).forEach((ov) => {
+            const ox = toX(ov);
+            out += `<circle cx="${ox.toFixed(1)}" cy="${grp.y}" r="2.6" fill="${grp.color}" opacity="0.75"/>`;
+          });
+        });
+
+        svgBox.innerHTML = out;
+        bindSvgTooltip(svgBox, `tt-boxplot`, `box-chart-wrap`, `.box-hit`, (el) => el.dataset.info);
+      }
+    }
+
+    function renderPearsonSection(d) {
+      const chip = document.getElementById(`pearson-chip`);
+      const p = d.pearson;
+      const sig = d.pearsonSig;
+
+      if (chip) {
+        if (!sig || Math.abs(p.r) < 0.1) {
+          chip.className = `status-chip chip-warning`;
+          chip.textContent = `Sin Correlación (r = ${p.r.toFixed(3)})`;
+        } else if (p.r > 0) {
+          chip.className = `status-chip chip-positive`;
+          chip.textContent = `Continuidad Significativa (r = +${p.r.toFixed(3)})`;
+        } else {
+          chip.className = `status-chip chip-cyan`;
+          chip.textContent = `Reversión a la Media (r = ${p.r.toFixed(3)})`;
+        }
+      }
+
+      setText(`pearson-r`, p.r.toFixed(4));
+      setText(`pearson-r2`, `${(p.r2 * 100).toFixed(2)}%`);
+      setText(`pearson-t`, `${p.t.toFixed(2)} (gl=${p.df})`);
+      setText(`pearson-p`, p.pValue < 0.0001 ? `< 0.0001` : p.pValue.toFixed(4));
+
+      const msgEl = document.getElementById(`pearson-interpretation`);
+      if (msgEl) {
+        if (!sig || Math.abs(p.r) < 0.1) {
+          msgEl.className = `inline-msg msg-info`;
+          msgEl.innerHTML = `<span><strong>Interpretación Pearson (${d.modeLabel}):</strong> r = ${p.r.toFixed(3)} (R² = ${(p.r2 * 100).toFixed(1)}%, p = ${p.pValue.toFixed(3)}). El predictor X explica prácticamente cero varianza de Y; operar continuidad lineal carece de sustento.</span>`;
+        } else if (p.r > 0) {
+          msgEl.className = `inline-msg msg-ok`;
+          msgEl.innerHTML = `<span><strong>Continuidad Detectada (${d.modeLabel}):</strong> r = +${p.r.toFixed(3)} (p = ${p.pValue < 0.001 ? `< 0.001` : p.pValue.toFixed(4)} &lt; α=${d.alpha}). Existe persistencia direccional significativa entre X y Y.</span>`;
+        } else {
+          msgEl.className = `inline-msg msg-warn`;
+          msgEl.innerHTML = `<span><strong>Reversión a la Media Detectada (${d.modeLabel}):</strong> r = ${p.r.toFixed(3)} (p = ${p.pValue < 0.001 ? `< 0.001` : p.pValue.toFixed(4)} &lt; α=${d.alpha}). Movimientos positivos en X tienden a revertir en Y.</span>`;
+        }
+      }
+
+      // Scatter Plot SVG
+      const svg = document.getElementById(`svg-scatter`);
+      if (svg && d.xs.length > 0) {
+        const W = 680;
+        const H = 280;
+        const padL = 50;
+        const padR = 20;
+        const padT = 20;
+        const padB = 40;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        let xMin = Math.min(...d.xs);
+        let xMax = Math.max(...d.xs);
+        let yMin = Math.min(...d.ys);
+        let yMax = Math.max(...d.ys);
+        if (Math.abs(xMax - xMin) < 0.2) { xMin -= 1; xMax += 1; }
+        if (Math.abs(yMax - yMin) < 0.2) { yMin -= 1; yMax += 1; }
+        const xPad = (xMax - xMin) * 0.08;
+        const yPad = (yMax - yMin) * 0.08;
+        xMin -= xPad; xMax += xPad;
+        yMin -= yPad; yMax += yPad;
+
+        const toX = (v) => padL + ((v - xMin) / (xMax - xMin)) * plotW;
+        const toY = (v) => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+        let out = ``;
+        // Grid
+        for (let g = 0; g <= 4; g++) {
+          const yv = yMin + (g / 4) * (yMax - yMin);
+          const py = toY(yv);
+          out += `<line x1="${padL}" y1="${py.toFixed(1)}" x2="${W - padR}" y2="${py.toFixed(1)}" stroke="var(--outline-variant)" stroke-width="1"/>`;
+          out += `<text x="${padL - 8}" y="${(py + 4).toFixed(1)}" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${yv.toFixed(1)}%</text>`;
+
+          const xv = xMin + (g / 4) * (xMax - xMin);
+          const px = toX(xv);
+          out += `<line x1="${px.toFixed(1)}" y1="${padT}" x2="${px.toFixed(1)}" y2="${padT + plotH}" stroke="var(--outline-variant)" stroke-width="1"/>`;
+          out += `<text x="${px.toFixed(1)}" y="${H - 15}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${xv.toFixed(1)}%</text>`;
+        }
+
+        // Zero axes
+        if (xMin < 0 && xMax > 0) {
+          out += `<line x1="${toX(0).toFixed(1)}" y1="${padT}" x2="${toX(0).toFixed(1)}" y2="${padT + plotH}" stroke="var(--secondary)" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+        }
+        if (yMin < 0 && yMax > 0) {
+          out += `<line x1="${padL}" y1="${toY(0).toFixed(1)}" x2="${W - padR}" y2="${toY(0).toFixed(1)}" stroke="var(--secondary)" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+        }
+
+        // Dots (up to 400 sampled evenly if huge)
+        const step = Math.max(1, Math.floor(d.xs.length / 400));
+        for (let i = 0; i < d.xs.length; i += step) {
+          const px = toX(d.xs[i]);
+          const py = toY(d.ys[i]);
+          out += `<circle class="scat-dot" data-x="${d.xs[i].toFixed(2)}" data-y="${d.ys[i].toFixed(2)}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.4" fill="var(--data-1)" fill-opacity="0.68"/>`;
+        }
+
+        // OLS Regression line
+        const ry1 = p.slope * xMin + p.intercept;
+        const ry2 = p.slope * xMax + p.intercept;
+        const cy1 = Math.max(yMin, Math.min(yMax, ry1));
+        const cy2 = Math.max(yMin, Math.min(yMax, ry2));
+        out += `<line x1="${toX(xMin).toFixed(1)}" y1="${toY(cy1).toFixed(1)}" x2="${toX(xMax).toFixed(1)}" y2="${toY(cy2).toFixed(1)}" stroke="var(--data-3)" stroke-width="2.4"/>`;
+
+        out += `<text x="${padL + plotW / 2}" y="${H - 2}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${d.xLabel} → ${d.yLabel}</text>`;
+
+        svg.innerHTML = out;
+        bindSvgTooltip(svg, `tt-scatter`, `scatter-chart-wrap`, `.scat-dot`, (el) => {
+          return `X: ${el.dataset.x}% | Y: ${el.dataset.y}%`;
+        });
+      }
+    }
+
+    function renderBayes(empiricalPHat) {
+      const prior = appState.priorPct / 100;
+      const sens = appState.sensPct / 100;
+      const fpr = appState.fprPct / 100;
+      const spec = 1 - fpr;
+
+      const tpProb = sens * prior;
+      const fpProb = fpr * (1 - prior);
+      const evid = tpProb + fpProb;
+      const post1 = evid > 1e-12 ? tpProb / evid : 0;
+
+      // 2nd independent confirmation
+      const tp2 = sens * post1;
+      const fp2 = fpr * (1 - post1);
+      const post2 = (tp2 + fp2) > 1e-12 ? tp2 / (tp2 + fp2) : 0;
+
+      setText(`bayes-post1`, `${(post1 * 100).toFixed(2)}%`);
+      const deltaPP = (post1 - prior) * 100;
+      setTextClass(`bayes-lift1`, `${deltaPP >= 0 ? `+` : ``}${deltaPP.toFixed(1)} pp respecto al Prior`, deltaPP >= 0 ? `metric-delta delta-pos` : `metric-delta delta-err`);
+      setText(`bayes-post2`, `${(post2 * 100).toFixed(2)}%`);
+      setText(`bayes-evidence`, `${(evid * 100).toFixed(2)}%`);
+      setText(`bayes-spec`, `Especificidad: ${(spec * 100).toFixed(1)}%`);
+
+      setText(`bayes-formula-live`, `P(T|S) = (${sens.toFixed(2)} × ${prior.toFixed(2)}) / [${tpProb.toFixed(4)} + ${fpProb.toFixed(4)}] = ${(post1 * 100).toFixed(2)}%`);
+
+      // Natural frequencies on N = 1,000
+      const N = 1000;
+      const nT = Math.round(prior * N);
+      const nNT = N - nT;
+      const nTP = Math.round(tpProb * N);
+      const nFN = Math.max(0, nT - nTP);
+      const nFP = Math.round(fpProb * N);
+      const nTN = Math.max(0, nNT - nFP);
+      const nS = nTP + nFP;
+      const nNS = N - nS;
+
+      setText(`tbl-tp`, `${nTP}`);
+      setText(`tbl-fn`, `${nFN}`);
+      setText(`tbl-t`, `${nT}`);
+      setText(`tbl-fp`, `${nFP}`);
+      setText(`tbl-tn`, `${nTN}`);
+      setText(`tbl-nt`, `${nNT}`);
+      setText(`tbl-s`, `${nS}`);
+      setText(`tbl-ns`, `${nNS}`);
+
+      setText(`leg-tp`, `${nTP}`);
+      setText(`leg-fp`, `${nFP}`);
+      setText(`leg-ns`, `${nNS}`);
+      const fpShare = nS > 0 ? (nFP / nS) * 100 : 0;
+      setText(`bayes-fp-ratio`, `${fpShare.toFixed(1)}% de las señales son falsas`);
+
+      const barTp = document.getElementById(`bar-tp`);
+      const barFp = document.getElementById(`bar-fp`);
+      const barNeg = document.getElementById(`bar-neg`);
+      if (barTp) barTp.style.width = `${(tpProb * 100).toFixed(2)}%`;
+      if (barFp) barFp.style.width = `${(fpProb * 100).toFixed(2)}%`;
+      if (barNeg) barNeg.style.width = `${Math.max(0, (1 - evid) * 100).toFixed(2)}%`;
+
+      const msgEl = document.getElementById(`bayes-interpretation`);
+      if (msgEl) {
+        if (post1 < 0.50) {
+          msgEl.className = `inline-msg msg-warn`;
+          msgEl.innerHTML = `<span><strong>Alerta de Tasa Base Baja:</strong> Aun con sensibilidad de ${(sens * 100).toFixed(0)}%, más de la mitad de las señales positivas (${fpShare.toFixed(1)}%) son falsos positivos porque la probabilidad a priori es ${(prior * 100).toFixed(1)}%. Exige una 2ª confirmación independiente (sube a <strong>${(post2 * 100).toFixed(1)}%</strong>).</span>`;
+        } else {
+          msgEl.className = `inline-msg msg-ok`;
+          msgEl.innerHTML = `<span><strong>Filtro Bayesiano Favorable:</strong> La señal eleva la probabilidad de acierto de <strong>${(prior * 100).toFixed(1)}%</strong> a <strong>${(post1 * 100).toFixed(2)}%</strong>. Una segunda confirmación independiente elevaría la probabilidad posterior a <strong>${(post2 * 100).toFixed(2)}%</strong>.</span>`;
+        }
+      }
+    }
+
+    function renderSamplePreview(recs) {
+      const tbody = document.getElementById(`sample-preview-body`);
+      const lbl = document.getElementById(`sample-count-label`);
+      const xHead = document.getElementById(`tbl-col-x-head`);
+      if (lbl) lbl.textContent = `Mostrando ${Math.min(12, recs.length)} de ${recs.length} registros`;
+      if (xHead) xHead.textContent = appState.xLabel || `Predictor X (%)`;
+      if (!tbody) return;
+
+      const slice = recs.slice(0, 12);
+      tbody.innerHTML = slice.map((r, i) => {
+        const isUp = r.ret > 0;
+        const dirBadge = isUp
+          ? `<span class="status-chip chip-positive">UP (+)</span>`
+          : (r.ret < 0 ? `<span class="status-chip chip-error">DOWN (−)</span>` : `<span class="status-chip chip-neutral">0.00%</span>`);
+        const xTxt = r.x !== null ? `${r.x >= 0 ? `+` : ``}${r.x.toFixed(3)}%` : `—`;
+        const cola = r.ret > 0 ? `Derecha` : (r.ret < 0 ? `Izquierda` : `Centro`);
+        return `<tr>
+          <td class="mono-val">${i + 1}</td>
+          <td>${dirBadge}</td>
+          <td class="num-cell">${r.ret >= 0 ? `+` : ``}${r.ret.toFixed(3)}%</td>
+          <td class="num-cell">${xTxt}</td>
+          <td class="num-cell">${cola}</td>
+        </tr>`;
+      }).join(``);
+    }
+
+    // =========================================================================
+    // TOOLTIP HELPER FOR SVGs
+    // =========================================================================
+    function bindSvgTooltip(svgEl, tooltipId, wrapId, selector, formatter) {
+      const tt = document.getElementById(tooltipId);
+      const wrap = document.getElementById(wrapId);
+      if (!svgEl || !tt || !wrap) return;
+
+      const targets = svgEl.querySelectorAll(selector);
+      targets.forEach((el) => {
+        el.addEventListener(`mouseenter`, (ev) => {
+          tt.textContent = formatter(el);
+          tt.classList.add(`is-visible`);
+          positionTooltip(ev, wrap, tt);
+        });
+        el.addEventListener(`mousemove`, (ev) => positionTooltip(ev, wrap, tt));
+        el.addEventListener(`mouseleave`, () => tt.classList.remove(`is-visible`));
+      });
+    }
+
+    function positionTooltip(ev, wrap, tt) {
+      const rect = wrap.getBoundingClientRect();
+      let left = ev.clientX - rect.left + 12;
+      let top = ev.clientY - rect.top - 30;
+      if (left + 180 > rect.width) left = Math.max(8, ev.clientX - rect.left - 170);
+      if (top < 6) top = ev.clientY - rect.top + 16;
+      tt.style.left = `${left}px`;
+      tt.style.top = `${top}px`;
+    }
+
+    // =========================================================================
+    // UI EVENT HANDLERS (All hoisted function declarations)
+    // =========================================================================
+    function setText(id, txt) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    }
+
+    function setTextClass(id, txt, cls) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = txt;
+        el.className = cls;
+      }
+    }
+
+    function showInputFeedback(text, kind) {
+      const el = document.getElementById(`input-feedback`);
+      if (!el) return;
+      el.className = `inline-msg ${kind}`;
+      el.textContent = text;
+      el.classList.remove(`hidden`);
+    }
+
+    function hideInputFeedback() {
+      const el = document.getElementById(`input-feedback`);
+      if (el) el.classList.add(`hidden`);
+    }
+
+    function updateActivePresetButtons(presetId) {
+      [`nas100`, `spx500`, `backtest100`, `edge220`].forEach((id) => {
+        const key = id === `backtest100` ? `preset-backtest` : (id === `edge220` ? `preset-edge` : `preset-${id}`);
+        const btn = document.getElementById(key);
+        if (btn) btn.classList.toggle(`is-active`, id === presetId);
+      });
+      const badge = document.getElementById(`active-dataset-badge`);
+      if (badge) badge.textContent = `Dataset: ${appState.datasetLabel}`;
+    }
+
+    function syncTextareaFromRecords() {
+      const ta = document.getElementById(`manual-textarea`);
+      if (!ta) return;
+      ta.value = appState.records.map((r) => (r.x !== null && r.yPaired !== null) ? `${r.x}, ${r.ret}` : `${r.ret}`).join(`\n`);
+    }
+
+    function loadPreset(presetId) {
+      const preset = getPresetRecords(presetId);
+      appState.presetId = presetId;
+      appState.datasetLabel = preset.label;
+      appState.xLabel = preset.xLabel;
+      appState.records = preset.records;
+      updateActivePresetButtons(presetId);
+      syncTextareaFromRecords();
+      hideInputFeedback();
+      analyzeAll();
+      persistState();
+    }
+
+    function switchInputMode(mode) {
+      appState.inputMode = mode;
+      [`manual`, `csv`, `summary`].forEach((m) => {
+        const tab = document.getElementById(`tab-${m}`);
+        const pane = document.getElementById(`pane-${m}`);
+        if (tab) tab.setAttribute(`aria-selected`, m === mode ? `true` : `false`);
+        if (pane) pane.classList.toggle(`hidden`, m !== mode);
+      });
+      persistState();
+    }
+
+    function appendManualRow() {
+      const retEl = document.getElementById(`quick-add-ret`);
+      const xEl = document.getElementById(`quick-add-x`);
+      const ta = document.getElementById(`manual-textarea`);
+      if (!retEl || !ta) return;
+      const val = parseFloat(retEl.value);
+      if (Number.isNaN(val)) {
+        retEl.classList.add(`is-error`);
+        showInputFeedback(`Ingresa un retorno numérico válido (por ejemplo 1.25 o -0.80) antes de añadir.`, `msg-err`);
+        return;
+      }
+      retEl.classList.remove(`is-error`);
+      const xVal = xEl && xEl.value !== `` ? parseFloat(xEl.value) : null;
+      const line = xVal !== null && !Number.isNaN(xVal) ? `${xVal}, ${val}` : `${val}`;
+      ta.value = ta.value.trim() ? `${ta.value.trim()}\n${line}` : line;
+      retEl.value = ``;
+      if (xEl) xEl.value = ``;
+      applyManualInput();
+    }
+
+    function applyManualInput() {
+      const ta = document.getElementById(`manual-textarea`);
+      if (!ta) return;
+      const raw = ta.value.trim();
+      if (!raw) {
+        ta.classList.add(`is-error`);
+        showInputFeedback(`El campo está vacío. Pega retornos numéricos separados por coma o salto de línea.`, `msg-err`);
+        return;
+      }
+      const lines = raw.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      const parsed = [];
+
+      // Check if paired lines (2 numbers per line) or flat list
+      const firstParts = lines[0].split(/[,\s;]+/).filter(Boolean).map(Number);
+      const looksPaired = lines.length >= 3 && firstParts.length === 2 && lines.every((l) => {
+        const p = l.split(/[,\s;]+/).filter(Boolean);
+        return p.length === 2 && !Number.isNaN(Number(p[0])) && !Number.isNaN(Number(p[1]));
+      });
+
+      if (looksPaired) {
+        for (let i = 0; i < lines.length; i++) {
+          const p = lines[i].split(/[,\s;]+/).filter(Boolean).map(Number);
+          parsed.push({ x: p[0], ret: p[1], yPaired: p[1] });
+        }
+      } else {
+        const tokens = raw.split(/[\s,;]+/).filter(Boolean);
+        for (let i = 0; i < tokens.length; i++) {
+          const num = Number(tokens[i].replace(`%`, ``));
+          if (!Number.isNaN(num) && Number.isFinite(num)) {
+            parsed.push({ ret: num, x: null, yPaired: null });
+          }
+        }
+      }
+
+      if (parsed.length < 3) {
+        ta.classList.add(`is-error`);
+        showInputFeedback(`Se necesitan al menos 3 valores numéricos válidos para calcular pruebas estadísticas (detectados: ${parsed.length}).`, `msg-err`);
+        return;
+      }
+
+      ta.classList.remove(`is-error`);
+      appState.presetId = `custom`;
+      appState.datasetLabel = `Muestra Manual (n=${parsed.length})`;
+      appState.xLabel = looksPaired ? `Predictor X (%)` : `Retorno previo t−1 (%)`;
+      appState.records = parsed;
+      updateActivePresetButtons(`custom`);
+      showInputFeedback(`Muestra cargada correctamente: ${parsed.length} observaciones${looksPaired ? ` en modo pares (X, Y)` : ` (autocorrelación lag-1 activa)`}.`, `msg-ok`);
+      analyzeAll();
+      persistState();
+    }
+
+    function applySummarySimulation() {
+      const nUp = parseInt((document.getElementById(`sum-up-count`) || {}).value || `0`, 10);
+      const nDown = parseInt((document.getElementById(`sum-down-count`) || {}).value || `0`, 10);
+      const meanUp = parseFloat((document.getElementById(`sum-up-mean`) || {}).value || `1`);
+      const meanDown = parseFloat((document.getElementById(`sum-down-mean`) || {}).value || `-1`);
+
+      if (Number.isNaN(nUp) || Number.isNaN(nDown) || nUp + nDown < 3) {
+        showInputFeedback(`El total de observaciones (Wins + Loss) debe ser al menos 3.`, `msg-err`);
+        return;
+      }
+      if (meanUp <= 0 || meanDown >= 0) {
+        showInputFeedback(`La Media UP debe ser positiva (> 0) y la Media DOWN negativa (< 0).`, `msg-err`);
+        return;
+      }
+      const recs = buildSimulatedSeries({
+        seed: (nUp * 31 + nDown * 17) || 99,
+        nUp,
+        nDown,
+        meanUp,
+        meanDown,
+        stdUp: meanUp * 0.55,
+        stdDown: Math.abs(meanDown) * 0.72,
+        hasPairedXY: false,
+        pearsonTarget: 0
+      });
+      appState.presetId = `summary`;
+      appState.datasetLabel = `Simulación Resumen (${nUp} UP / ${nDown} DOWN)`;
+      appState.xLabel = `Retorno previo t−1 (%)`;
+      appState.records = recs;
+      updateActivePresetButtons(`summary`);
+      syncTextareaFromRecords();
+      showInputFeedback(`Muestra simulada de ${nUp + nDown} registros generada con éxito.`, `msg-ok`);
+      analyzeAll();
+      persistState();
+    }
+
+    function triggerCsvPicker() {
+      const inp = document.getElementById(`csv-file-input`);
+      if (inp) inp.click();
+    }
+
+    function handleDropKey(ev) {
+      if (ev.key === `Enter` || ev.key === ` `) {
+        ev.preventDefault();
+        triggerCsvPicker();
+      }
+    }
+
+    function handleCsvFile(files) {
+      if (!files || !files.length) return;
+      const file = files[0];
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        parseCsvText(String(e.target.result || ``), file.name);
+      };
+      reader.readAsText(file);
+    }
+
+    function parseCsvText(text, fileName) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 4) {
+        showInputFeedback(`El archivo CSV debe tener encabezado y al menos 3 filas de datos.`, `msg-err`);
+        return;
+      }
+      const sep = lines[0].includes(`;`) ? `;` : `,`;
+      const rawHeaders = lines[0].split(sep).map((h) => h.trim().replace(/^["']|["']$/g, ``));
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(sep).map((c) => c.trim().replace(/^["']|["']$/g, ``));
+        if (cols.length >= rawHeaders.length) rows.push(cols);
+      }
+
+      // Detect numeric columns
+      const numericIndices = [];
+      for (let c = 0; c < rawHeaders.length; c++) {
+        let validCount = 0;
+        for (let r = 0; r < Math.min(20, rows.length); r++) {
+          const val = Number(rows[r][c].replace(`%`, ``));
+          if (rows[r][c] !== `` && !Number.isNaN(val)) validCount++;
+        }
+        if (validCount >= Math.min(3, rows.length)) numericIndices.push(c);
+      }
+
+      if (numericIndices.length === 0) {
+        showInputFeedback(`No se detectaron columnas numéricas válidas en "${fileName}".`, `msg-err`);
+        return;
+      }
+
+      rawCsvData = { headers: rawHeaders, rows, numericIndices, fileName };
+
+      const colY = document.getElementById(`csv-col-y`);
+      const colX = document.getElementById(`csv-col-x`);
+      const mapBox = document.getElementById(`csv-mapping-box`);
+      if (colY && colX && mapBox) {
+        colY.innerHTML = numericIndices.map((idx) => `<option value="${idx}">${rawHeaders[idx]}</option>`).join(``);
+        colX.innerHTML = `<option value="-1">— Ninguno (usar autocorrelación lag-1) —</option>` +
+          numericIndices.map((idx) => `<option value="${idx}">${rawHeaders[idx]}</option>`).join(``);
+
+        // Smart auto-select
+        const prefY = numericIndices.find((idx) => /cambio_pct|retorno|return|pnl|pct/i.test(rawHeaders[idx]));
+        if (prefY !== undefined) colY.value = String(prefY);
+        const prefX = numericIndices.find((idx) => /manana|open|prev|x|signal/i.test(rawHeaders[idx]) && String(idx) !== colY.value);
+        if (prefX !== undefined) colX.value = String(prefX);
+        else if (numericIndices.length >= 2) {
+          const other = numericIndices.find((idx) => String(idx) !== colY.value);
+          if (other !== undefined) colX.value = String(other);
+        }
+
+        mapBox.classList.remove(`hidden`);
+      }
+      applyCsvMapping();
+    }
+
+    function applyCsvMapping() {
+      if (!rawCsvData) return;
+      const colY = document.getElementById(`csv-col-y`);
+      const colX = document.getElementById(`csv-col-x`);
+      if (!colY || !colX) return;
+
+      const idxY = parseInt(colY.value, 10);
+      const idxX = parseInt(colX.value, 10);
+      const parsed = [];
+
+      for (let i = 0; i < rawCsvData.rows.length; i++) {
+        const yVal = Number(rawCsvData.rows[i][idxY].replace(`%`, ``));
+        if (Number.isNaN(yVal)) continue;
+        let xVal = null;
+        if (idxX >= 0 && idxX !== idxY) {
+          const xv = Number(rawCsvData.rows[i][idxX].replace(`%`, ``));
+          if (!Number.isNaN(xv)) xVal = xv;
+        }
+        parsed.push({
+          ret: yVal,
+          x: xVal,
+          yPaired: xVal !== null ? yVal : null
+        });
+      }
+
+      if (parsed.length < 3) {
+        showInputFeedback(`La columna seleccionada contiene menos de 3 valores numéricos.`, `msg-err`);
+        return;
+      }
+
+      appState.presetId = `csv`;
+      appState.datasetLabel = `CSV: ${rawCsvData.fileName} (n=${parsed.length})`;
+      appState.xLabel = (idxX >= 0 && idxX !== idxY) ? rawCsvData.headers[idxX] : `Retorno previo t−1 (%)`;
+      appState.records = parsed;
+      updateActivePresetButtons(`csv`);
+      syncTextareaFromRecords();
+      showInputFeedback(`CSV "${rawCsvData.fileName}" importado: ${parsed.length} filas válidas.`, `msg-ok`);
+      analyzeAll();
+      persistState();
+    }
+
+    function downloadCsvTemplate() {
+      const content = `fecha,cambio_manana,cambio_tarde,cambio_pct\n2026-01-05,0.45,-0.12,0.33\n2026-01-06,-0.62,0.18,-0.44\n2026-01-07,0.88,0.41,1.29\n2026-01-08,-1.15,-0.35,-1.50\n2026-01-09,0.22,-0.08,0.14\n`;
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `plantilla_quant_sesgos.csv`
+        });
+      }
+    }
+
+    function exportSampleCSV() {
+      const header = `indice,retorno_pct,predictor_x\n`;
+      const rows = appState.records.map((r, i) => `${i + 1},${r.ret},${r.x !== null ? r.x : ``}`).join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: header + rows,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `validador_quant_muestra.csv`
+        });
+      }
+    }
+
+    function onParamChange() {
+      const alphaEl = document.getElementById(`param-alpha`);
+      const confEl = document.getElementById(`param-conf`);
+      if (alphaEl) appState.alpha = parseFloat(alphaEl.value);
+      if (confEl) appState.confLevel = parseFloat(confEl.value);
+      analyzeAll();
+      persistState();
+    }
+
+    // Dedicated Dual-Input Sync Handlers (No snap-back bug)
+    function syncP0FromSlider(val) {
+      const v = Math.max(10, Math.min(90, parseFloat(val) || 50));
+      appState.p0Pct = v;
+      const numEl = document.getElementById(`input-p0`);
+      if (numEl) numEl.value = v;
+      analyzeAll();
+      persistState();
+    }
+    function syncP0FromNumber(val) {
+      const v = Math.max(10, Math.min(90, parseFloat(val) || 50));
+      appState.p0Pct = v;
+      const slEl = document.getElementById(`slider-p0`);
+      if (slEl) slEl.value = v;
+      analyzeAll();
+      persistState();
+    }
+
+    function syncPriorFromSlider(val) {
+      const v = Math.max(1, Math.min(95, parseFloat(val) || 30));
+      appState.priorPct = v;
+      const el = document.getElementById(`input-prior`);
+      if (el) el.value = v;
+      renderBayes();
+      persistState();
+    }
+    function syncPriorFromNumber(val) {
+      const v = Math.max(1, Math.min(95, parseFloat(val) || 30));
+      appState.priorPct = v;
+      const el = document.getElementById(`slider-prior`);
+      if (el) el.value = v;
+      renderBayes();
+      persistState();
+    }
+
+    function syncSensFromSlider(val) {
+      const v = Math.max(5, Math.min(99, parseFloat(val) || 80));
+      appState.sensPct = v;
+      const el = document.getElementById(`input-sens`);
+      if (el) el.value = v;
+      renderBayes();
+      persistState();
+    }
+    function syncSensFromNumber(val) {
+      const v = Math.max(5, Math.min(99, parseFloat(val) || 80));
+      appState.sensPct = v;
+      const el = document.getElementById(`slider-sens`);
+      if (el) el.value = v;
+      renderBayes();
+      persistState();
+    }
+
+    function syncFprFromSlider(val) {
+      const v = Math.max(1, Math.min(95, parseFloat(val) || 20));
+      appState.fprPct = v;
+      const el = document.getElementById(`input-fpr`);
+      if (el) el.value = v;
+      renderBayes();
+      persistState();
+    }
+    function syncFprFromNumber(val) {
+      const v = Math.max(1, Math.min(95, parseFloat(val) || 20));
+      appState.fprPct = v;
+      const el = document.getElementById(`slider-fpr`);
+      if (el) el.value = v;
+      renderBayes();
+      persistState();
+    }
+
+    function useEmpiricalWinRateAsPrior() {
+      const n = appState.records.length;
+      if (n === 0) return;
+      const nUp = appState.records.filter((r) => r.ret > 0).length;
+      const wrPct = Number(Math.max(1, Math.min(95, (nUp / n) * 100)).toFixed(1));
+      appState.priorPct = wrPct;
+      const sl = document.getElementById(`slider-prior`);
+      const num = document.getElementById(`input-prior`);
+      if (sl) sl.value = wrPct;
+      if (num) num.value = wrPct;
+      renderBayes();
+      persistState();
+    }
+
+    // Inline two-step reset confirmation (No confirm())
+    function handleResetDefaults(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar restablecer`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Restablecer`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Restablecer`;
+
+      appState = Object.assign({}, DEFAULT_STATE);
+      applyControlsFromState();
+      loadPreset(`nas100`);
+    }
+
+    function applyControlsFromState() {
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = String(v);
+      };
+      setVal(`param-alpha`, appState.alpha);
+      setVal(`param-conf`, appState.confLevel);
+      setVal(`slider-p0`, appState.p0Pct);
+      setVal(`input-p0`, appState.p0Pct);
+      setVal(`slider-prior`, appState.priorPct);
+      setVal(`input-prior`, appState.priorPct);
+      setVal(`slider-sens`, appState.sensPct);
+      setVal(`input-sens`, appState.sensPct);
+      setVal(`slider-fpr`, appState.fprPct);
+      setVal(`input-fpr`, appState.fprPct);
+      switchInputMode(appState.inputMode || `manual`);
+    }
+
+    // =========================================================================
+    // PERSISTENCE & BOOTSTRAP
+    // =========================================================================
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState({
+            presetId: appState.presetId,
+            datasetLabel: appState.datasetLabel,
+            xLabel: appState.xLabel,
+            alpha: appState.alpha,
+            confLevel: appState.confLevel,
+            p0Pct: appState.p0Pct,
+            inputMode: appState.inputMode,
+            priorPct: appState.priorPct,
+            sensPct: appState.sensPct,
+            fprPct: appState.fprPct,
+            records: appState.records.slice(0, 1500)
+          });
+        } catch (err) {
+          // Safe fallback if payload exceeds limits
+        }
+      }
+    }
+
+    function setupDragAndDrop() {
+      const dz = document.getElementById(`csv-drop-zone`);
+      if (!dz) return;
+      dz.addEventListener(`dragover`, (e) => {
+        e.preventDefault();
+        dz.classList.add(`is-dragover`);
+      });
+      dz.addEventListener(`dragleave`, () => dz.classList.remove(`is-dragover`));
+      dz.addEventListener(`drop`, (e) => {
+        e.preventDefault();
+        dz.classList.remove(`is-dragover`);
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleCsvFile(e.dataTransfer.files);
+        }
+      });
+    }
+
+    async function initApp() {
+      setupDragAndDrop();
+
+      let restored = null;
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          restored = await window.notebookAppApi.getAppState();
+        } catch (err) {
+          restored = null;
+        }
+      }
+
+      if (restored && Array.isArray(restored.records) && restored.records.length >= 3) {
+        appState = Object.assign({}, DEFAULT_STATE, restored);
+        applyControlsFromState();
+        updateActivePresetButtons(appState.presetId);
+        syncTextareaFromRecords();
+        analyzeAll();
+      } else {
+        applyControlsFromState();
+        loadPreset(`nas100`);
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

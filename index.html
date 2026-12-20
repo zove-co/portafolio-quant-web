@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ingeniería de Datos, Estadística Aplicada &amp; Sistemas Quant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0e0d0b;
+      --bg-surface: #171512;
+      --bg-surface-2: #1f1c18;
+      --border: #2c2822;
+      --text-main: #f3efe6;
+      --text-muted: #a69f93;
+      --accent-green: #22c55e;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Navegación */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(14, 13, 11, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-wrap {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+    }
+
+    .dot-live {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 10px var(--accent-green);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    nav a:hover { color: var(--text-main); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.62rem 1.05rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent-green);
+      color: #08130c;
+      border-color: var(--accent-green);
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .btn-ghost {
+      background: var(--bg-surface);
+      color: var(--text-main);
+    }
+
+    .btn-ghost:hover { border-color: #453f35; background: var(--bg-surface-2); }
+
+    .btn-sm { padding: 0.45rem 0.82rem; font-size: 0.82rem; }
+
+    /* Layout general */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    section { padding: 3.5rem 0; border-bottom: 1px solid var(--border); }
+
+    .section-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin-bottom: 1rem;
+    }
+
+    h2 {
+      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.6rem;
+    }
+
+    .lead {
+      color: var(--text-muted);
+      font-size: 1rem;
+      max-width: 64ch;
+    }
+
+    /* Hero */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.4rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-top: 1.6rem;
+    }
+
+    .kpi-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+    }
+
+    .kpi-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .kpi-lbl { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Panel visual animado */
+    .visual-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .visual-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .mode-tab {
+      background: var(--bg-surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.32rem 0.62rem;
+      font-size: 0.76rem;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+    }
+
+    .mode-tab.active {
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--accent-green);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    canvas {
+      width: 100%;
+      height: 280px;
+      display: block;
+      background: #110f0d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .visual-caption {
+      margin-top: 0.65rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Grids de tarjetas */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.15rem;
+      margin-top: 1.6rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .card h3 { font-size: 1.08rem; margin-bottom: 0.45rem; }
+    .card p { color: var(--text-muted); font-size: 0.9rem; }
+
+    .badge {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent-amber);
+      margin-bottom: 0.65rem;
+    }
+
+    /* Sistema Quant */
+    .quant-banner {
+      margin-top: 1.4rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .quant-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.4rem;
+      margin-top: 1.3rem;
+      align-items: start;
+    }
+
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .step {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .step-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent-green);
+      margin-bottom: 0.25rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      padding: 0.68rem 0.85rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg-surface-2);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .status-ok { color: var(--accent-green); }
+    .status-demo { color: var(--accent-amber); }
+
+    .disclaimer {
+      margin-top: 1.25rem;
+      padding: 0.9rem 1rem;
+      border-left: 3px solid var(--accent-amber);
+      background: rgba(245, 158, 11, 0.06);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Contacto */
+    .contact-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-top: 1.4rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    form { display: flex; flex-direction: column; gap: 0.8rem; }
+
+    input, textarea, select {
+      width: 100%;
+      background: #110f0d;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent-green);
+    }
+
+    footer {
+      padding: 1.6rem 1.25rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    @media (max-width: 880px) {
+      .hero-grid, .quant-grid, .contact-box { grid-template-columns: 1fr; }
+      .hero-kpis { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <div class="nav-wrap">
+      <div class="brand">
+        <span class="dot-live" aria-hidden="true"></span>
+        <span>Ing. &amp; Estadística Quant</span>
+      </div>
+      <nav>
+        <a href="#herramientas-estadisticas">Herramientas Estadísticas</a>
+        <a href="#herramienta-quant">Herramienta Quant</a>
+        <a href="#servicios">Servicios</a>
+        <a href="#contacto">Contacto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section>
+      <div class="container hero-grid">
+        <div>
+          <div class="section-tag">Ingeniería Informática · Docencia en Estadística · Python &amp; VPS</div>
+          <h1>Automatización robusta y validación estadística para decisiones con criterio</h1>
+          <p class="lead">
+            Combino desarrollo en Python sobre servidores Linux/VPS, docencia universitaria en estadística
+            y modelado cuantitativo para construir procesos confiables, auditar hipótesis y evaluar riesgos
+            más allá de un simple promedio o backtest puntual.
+          </p>
+          <div class="hero-actions">
+            <a href="#herramientas-estadisticas" class="btn btn-primary">Ver Herramientas Estadísticas</a>
+            <a href="herramientas/estadistica-quant.html" class="btn btn-ghost">Abrir Tablero Quant Completo</a>
+          </div>
+          <div class="hero-kpis">
+            <div class="kpi-box">
+              <div class="kpi-val">0.25%</div>
+              <div class="kpi-lbl">Riesgo fijo acotado / trade (DEMO)</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val">192 tests</div>
+              <div class="kpi-lbl">Verificación automatizada</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val">24/7 VPS</div>
+              <div class="kpi-lbl">Ejecución &amp; resiliencia Linux</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CANVAS ANIMADO SIN DEPENDENCIAS -->
+        <div class="visual-card">
+          <div class="visual-top">
+            <div class="mode-tabs" role="tablist" aria-label="Modo de visualización">
+              <button class="mode-tab active" data-mode="market" type="button">Mercado + Distribución</button>
+              <button class="mode-tab" data-mode="gauss" type="button">Gauss &amp; Sesgo</button>
+              <button class="mode-tab" data-mode="montecarlo" type="button">Monte Carlo</button>
+            </div>
+            <button id="toggleAnim" class="btn btn-ghost btn-sm mono" type="button">Pausar</button>
+          </div>
+          <canvas id="quantCanvas" width="600" height="280"></canvas>
+          <div class="visual-caption">
+            <span id="canvasStatus">Velas simuladas + distribución de retornos</span>
+            <span id="canvasMetric" style="color: var(--accent-green);">RÉGIMEN: TREND / RIESGO 0.25%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HERRAMIENTAS ESTADÍSTICAS -->
+    <section id="herramientas-estadisticas">
+      <div class="container">
+        <div class="section-tag">Módulos Interactivos · Cuaderno Estadistica Quant</div>
+        <h2>Herramientas Estadísticas</h2>
+        <p class="lead">
+          Tres módulos desarrollados para analizar variabilidad, contrastar hipótesis y evaluar
+          incertidumbre. Cada enlace abre su archivo en <code>/herramientas/</code> conservando
+          íntegros sus gráficos, fórmulas y controles.
+        </p>
+
+        <div class="cards-3">
+          <article class="card">
+            <div>
+              <span class="badge">Módulo 01 · Simulación</span>
+              <h3>Simulador Interactivo de Monte Carlo</h3>
+              <p>
+                Permutaciones y trayectorias aleatorias para estimar distribuciones de <em>drawdown</em>
+                máximo, percentiles y riesgo de secuencia frente a un único camino histórico.
+              </p>
+            </div>
+            <div>
+              <a class="btn btn-ghost btn-sm" href="herramientas/simulador-montecarlo.html">
+                Abrir Simulador Monte Carlo →
+              </a>
+            </div>
+          </article>
+
+          <article class="card">
+            <div>
+              <span class="badge">Módulo 02 · Inferencia &amp; Auditoría</span>
+              <h3>Validador Estadístico de Sesgos e Hipótesis</h3>
+              <p>
+                Contraste formal de hipótesis, análisis de sesgos y revisión de patrones aparentes para
+                evitar conclusiones engañosas o sobreajuste (<em>overfitting</em>).
+              </p>
+            </div>
+            <div>
+              <a class="btn btn-ghost btn-sm" href="herramientas/validador-sesgos-hipotesis.html">
+                Abrir Validador de Sesgos →
+              </a>
+            </div>
+          </article>
+
+          <article class="card">
+            <div>
+              <span class="badge">Módulo 03 · Pipeline Integrado</span>
+              <h3>Suite Unificada Quant (Diagnóstico, Bayes &amp; Monte Carlo)</h3>
+              <p>
+                Flujo unificado que combina diagnóstico estadístico, actualización bayesiana de
+                creencias con nueva evidencia y estrés probabilístico mediante Monte Carlo.
+              </p>
+            </div>
+            <div>
+              <a class="btn btn-ghost btn-sm" href="herramientas/suite-unificada-quant.html">
+                Abrir Suite Unificada →
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HERRAMIENTA QUANT (SISTEMA CON CONCIENCIA DE CONTEXTO) -->
+    <section id="herramienta-quant">
+      <div class="container">
+        <div class="section-tag">Arquitectura en VPS · Modo Pruebas / DEMO</div>
+        <h2>Herramienta Quant: Sistema con Conciencia de Contexto</h2>
+        <p class="lead">
+          Pipeline automatizado en Python que evalúa el régimen del mercado en múltiples temporalidades,
+          exige confluencia antes de actuar, calcula el tamaño de posición matemáticamente y guarda
+          aprendizajes persistentes con controles de seguridad.
+        </p>
+
+        <div class="quant-banner">
+          <div>
+            <span class="badge" style="margin-bottom: 0.25rem;">Tablero Interactivo Completo</span>
+            <h3 style="font-size: 1.05rem;">Tablero de Arquitectura, Regímenes, Paracaídas y Calculadora de Lotaje</h3>
+            <p style="color: var(--text-muted); font-size: 0.88rem;">
+              Incluye gráficos de capital, <em>drawdown</em> y Monte Carlo (1,000 iteraciones), simulador de 4 criterios de <em>override</em>, prueba de fallos y calculadora interactiva.
+            </p>
+          </div>
+          <a class="btn btn-primary btn-sm" href="herramientas/estadistica-quant.html">
+            Abrir Herramienta Quant →
+          </a>
+        </div>
+
+        <div class="quant-grid">
+          <div class="pipeline-steps">
+            <div class="step">
+              <div class="step-time">09:05 · CONTEXTO</div>
+              <h3>Detector de Régimen</h3>
+              <p style="color: var(--text-muted); font-size: 0.86rem;">
+                Analiza 285 velas diarias (1D), 58 semanales (1W) y 66 de 4H con lógica de <em>override</em> de 4 criterios.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-time">10:00 · SEÑAL &amp; RIESGO</div>
+              <h3>Monitor + 0.25% Fijo</h3>
+              <p style="color: var(--text-muted); font-size: 0.86rem;">
+                Escanea 4 estrategias en paralelo con filtro de confluencia y lotaje por distancia a Stop Loss.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-time">24/7 · PARACAÍDAS</div>
+              <h3>Seguridad por Diseño</h3>
+              <p style="color: var(--text-muted); font-size: 0.86rem;">
+                <em>Kill switch</em> por archivo, máximo 1 trade/día, cuenta DEMO fijada por código, <em>fail-open</em>, auto-reinicio en 20s y 192 tests.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-time">03:00 · MEMORIA</div>
+              <h3>Segundo Cerebro</h3>
+              <p style="color: var(--text-muted); font-size: 0.86rem;">
+                Digestión nocturna de resultados para registrar lecciones persistentes e inyectar contexto en cada turno.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Componente del VPS</th>
+                  <th>Estado Operativo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Entorno de ejecución</td>
+                  <td class="mono status-ok">VPS Activo · systemd (20s)</td>
+                </tr>
+                <tr>
+                  <td>Cuenta conectada</td>
+                  <td class="mono status-demo">DEMO fija por código</td>
+                </tr>
+                <tr>
+                  <td>Riesgo y límite diario</td>
+                  <td class="mono status-ok">0.25% / trade · Máx. 1/día</td>
+                </tr>
+                <tr>
+                  <td>Paracaídas y pruebas</td>
+                  <td class="mono status-ok">Kill switch · 192 tests OK</td>
+                </tr>
+                <tr>
+                  <td>Ciclo contexto &amp; memoria</td>
+                  <td class="mono status-ok">09:05 / 10:00 / 03:00 activo</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          <strong>Nota de transparencia:</strong> El sistema algorítmico, los backtests y los módulos de simulación
+          corresponden a investigación, ingeniería de software y validación estadística en entorno DEMO; no
+          constituyen asesoría financiera ni promesa de rendimiento.
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVICIOS -->
+    <section id="servicios">
+      <div class="container">
+        <div class="section-tag">Portafolio Profesional · Workana &amp; Consultoría</div>
+        <h2>Cómo puedo ayudarte</h2>
+        <div class="cards-3">
+          <article class="card">
+            <div>
+              <h3>Automatización &amp; Scripts en Python (VPS)</h3>
+              <p>
+                Tareas programadas, recolección y transformación de datos, alertas, manejo de fallos,
+                logs y despliegue confiable en Linux.
+              </p>
+            </div>
+          </article>
+          <article class="card">
+            <div>
+              <h3>Análisis Estadístico &amp; Validación Quant</h3>
+              <p>
+                Pruebas de hipótesis, distribuciones, simulación Monte Carlo, análisis bayesiano y
+                revisión de robustez frente a sesgos o sobreajuste.
+              </p>
+            </div>
+          </article>
+          <article class="card">
+            <div>
+              <h3>Docencia y Asesoría Metodológica</h3>
+              <p>
+                Apoyo académico y técnico en estadística aplicada, probabilidad, Python para análisis de
+                datos y estructuración rigurosa de modelos.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACTO -->
+    <section id="contacto">
+      <div class="container">
+        <div class="section-tag">Contacto Directo</div>
+        <h2>Conversemos sobre tu proyecto</h2>
+        <p class="lead">
+          Cuéntame qué proceso quieres automatizar, qué datos necesitas analizar o qué modelo deseas
+          validar estadísticamente.
+        </p>
+
+        <div class="contact-box">
+          <div>
+            <h3>Canales y alcance</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">
+              Disponible para proyectos acotados y consultoría técnica en plataformas como Workana,
+              análisis de datos, automatización en Python y asesoría estadística.
+            </p>
+            <p class="mono" style="font-size: 0.82rem; color: var(--accent-amber); margin-top: 1rem;">
+              Correo: tu-correo@ejemplo.com<br>
+              Perfil: Workana / LinkedIn / GitHub
+            </p>
+          </div>
+
+          <form onsubmit="event.preventDefault(); document.getElementById('formMsg').textContent = 'Mensaje preparado localmente. Conecta este formulario a Formspree, Netlify Forms o tu correo.';">
+            <input type="text" placeholder="Tu nombre" required />
+            <input type="email" placeholder="Tu correo electrónico" required />
+            <select aria-label="Tipo de requerimiento">
+              <option value="automatizacion">Automatización en Python / VPS</option>
+              <option value="estadistica">Análisis estadístico / Monte Carlo / Hipótesis</option>
+              <option value="docencia">Asesoría / Docencia en estadística o datos</option>
+              <option value="otro">Otro requerimiento técnico</option>
+            </select>
+            <textarea rows="3" placeholder="Describe brevemente tu objetivo, datos y plazo..." required></textarea>
+            <button type="submit" class="btn btn-primary">Enviar consulta</button>
+            <p id="formMsg" class="mono" style="font-size: 0.78rem; color: var(--accent-green);"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Ingeniería Informática · Docencia Universitaria en Estadística · Entorno de Investigación y Validación
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('quantCanvas');
+      const ctx = canvas.getContext('2d');
+      const toggleBtn = document.getElementById('toggleAnim');
+      const tabs = document.querySelectorAll('.mode-tab');
+      const statusEl = document.getElementById('canvasStatus');
+      const metricEl = document.getElementById('canvasMetric');
+
+      let mode = 'market';
+      let running = true;
+      let tick = 0;
+
+      const candles = [];
+      let lastClose = 140;
+      for (let i = 0; i < 36; i++) {
+        const open = lastClose;
+        const delta = Math.sin(i * 0.28) * 3.2 + ((i % 5) - 2) * 1.4;
+        const close = open + delta;
+        const high = Math.max(open, close) + Math.abs(Math.cos(i * 0.7)) * 2.4;
+        const low = Math.min(open, close) - Math.abs(Math.sin(i * 0.5)) * 2.4;
+        candles.push({ open, close, high, low, vol: 20 + ((i * 13) % 45) });
+        lastClose = close;
+      }
+
+      const paths = Array.from({ length: 14 }, (_, pIdx) => {
+        let val = 100;
+        const arr = [val];
+        for (let s = 1; s <= 40; s++) {
+          const drift = 0.35 + (pIdx - 6.5) * 0.08;
+          const wave = Math.sin(s * 0.25 + pIdx) * 1.6;
+          val = Math.max(68, val + drift + wave);
+          arr.push(val);
+        }
+        return arr;
+      });
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          mode = tab.dataset.mode;
+          updateMeta();
+          draw();
+        });
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        running = !running;
+        toggleBtn.textContent = running ? 'Pausar' : 'Reanudar';
+        if (running) loop();
+      });
+
+      function updateMeta() {
+        if (mode === 'market') {
+          statusEl.textContent = 'Velas simuladas + distribución de retornos';
+          metricEl.textContent = 'RÉGIMEN: TREND / RIESGO 0.25%';
+          metricEl.style.color = '#22c55e';
+        } else if (mode === 'gauss') {
+          statusEl.textContent = 'Campana de Gauss N(μ, σ²) con desplazamiento de sesgo';
+          metricEl.textContent = 'H0 / CONTRASTE & DISTRIBUCIÓN';
+          metricEl.style.color = '#f59e0b';
+        } else {
+          statusEl.textContent = 'Trayectorias Monte Carlo y dispersión de equidad';
+          metricEl.textContent = 'STRESS TEST: PERCENTILES';
+          metricEl.style.color = '#38bdf8';
+        }
+      }
+
+      function drawMarket() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const priceH = h * 0.68;
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 1;
+        for (let gx = 40; gx < w; gx += 60) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 35; gy < h; gy += 45) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        const shift = running ? Math.floor(tick / 18) : 0;
+        const visible = candles.map((_, idx) => candles[(idx + shift) % candles.length]);
+        const minP = Math.min(...visible.map((c) => c.low)) - 3;
+        const maxP = Math.max(...visible.map((c) => c.high)) + 3;
+        const scaleY = (p) => priceH - 18 - ((p - minP) / (maxP - minP || 1)) * (priceH - 36);
+
+        const stepX = (w - 170) / visible.length;
+        visible.forEach((c, i) => {
+          const x = 24 + i * stepX;
+          const bull = c.close >= c.open;
+          const color = bull ? '#22c55e' : '#ef4444';
+
+          ctx.strokeStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(x + stepX * 0.35, scaleY(c.high));
+          ctx.lineTo(x + stepX * 0.35, scaleY(c.low));
+          ctx.stroke();
+
+          const y1 = scaleY(c.open);
+          const y2 = scaleY(c.close);
+          ctx.fillStyle = color;
+          ctx.fillRect(x + 2, Math.min(y1, y2), Math.max(4, stepX * 0.65), Math.max(2, Math.abs(y2 - y1)));
+
+          const vh = (c.vol / 70) * (h - priceH - 14);
+          ctx.fillStyle = bull ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)';
+          ctx.fillRect(x + 2, h - 8 - vh, Math.max(4, stepX * 0.65), vh);
+        });
+
+        const gx0 = w - 125;
+        const gw = 105;
+        const skew = Math.sin(tick * 0.03) * 10;
+        ctx.beginPath();
+        for (let px = 0; px <= gw; px++) {
+          const z = (px - (gw * 0.52 + skew)) / 22;
+          const pdf = Math.exp(-0.5 * z * z);
+          const xPos = gx0 + px;
+          const yPos = priceH - 12 - pdf * (priceH - 55);
+          if (px === 0) ctx.moveTo(xPos, yPos);
+          else ctx.lineTo(xPos, yPos);
+        }
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#a69f93';
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.fillText('PDF Retornos', gx0 + 12, 22);
+      }
+
+      function drawGauss() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const meanShift = running ? Math.sin(tick * 0.025) * 35 : 15;
+        const sigma = 46;
+        const cx = w * 0.5 + meanShift;
+        const baseY = h - 42;
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath();
+        ctx.moveTo(24, baseY);
+        ctx.lineTo(w - 24, baseY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let x = 24; x <= w - 24; x++) {
+          const z = (x - cx) / sigma;
+          const y = baseY - Math.exp(-0.5 * z * z) * (h - 95);
+          if (x === 24) ctx.moveTo(x, baseY);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w - 24, baseY);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let x = 24; x <= w - 24; x++) {
+          const z = (x - cx) / sigma;
+          const y = baseY - Math.exp(-0.5 * z * z) * (h - 95);
+          if (x === 24) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(cx, 32);
+        ctx.lineTo(cx, baseY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f3efe6';
+        ctx.font = '12px "JetBrains Mono", monospace';
+        ctx.fillText('Distribución Normal N(μ, σ²) · Contraste de Hipótesis', 26, 24);
+      }
+
+      function drawMonteCarlo() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const progress = running ? (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tick * 0.03))) : 1;
+        const stepsToDraw = Math.max(2, Math.floor(40 * progress));
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        for (let gy = 30; gy < h - 20; gy += 45) {
+          ctx.beginPath(); ctx.moveTo(24, gy); ctx.lineTo(w - 24, gy); ctx.stroke();
+        }
+
+        paths.forEach((p, idx) => {
+          ctx.beginPath();
+          for (let s = 0; s <= stepsToDraw; s++) {
+            const x = 24 + (s / 40) * (w - 48);
+            const norm = (p[s] - 65) / 80;
+            const y = h - 28 - norm * (h - 62);
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = idx === 13 ? '#22c55e' : idx === 0 ? 'rgba(239,68,68,0.65)' : 'rgba(56,189,248,0.28)';
+          ctx.lineWidth = idx === 13 || idx === 0 ? 2 : 1.2;
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = '#f3efe6';
+        ctx.font = '12px "JetBrains Mono", monospace';
+        ctx.fillText('Simulación Monte Carlo · Trayectorias y Riesgo de Secuencia', 26, 22);
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (mode === 'market') drawMarket();
+        else if (mode === 'gauss') drawGauss();
+        else drawMonteCarlo();
+      }
+
+      function loop() {
+        if (!running) return;
+        tick++;
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      updateMeta();
+      loop();
+    })();
+  </script>
+</body>
+</html>

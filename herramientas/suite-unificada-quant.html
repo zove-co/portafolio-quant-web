@@ -1,0 +1,3489 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <title>Suite Unificada Quant — Diagnóstico Estadístico, Filtro Bayesiano y Monte Carlo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: deep oceanic slate steps (Aurora) */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --sage-border: color-mix(in srgb, var(--tertiary) 35%, transparent);
+      --cyan-border: color-mix(in srgb, var(--primary) 40%, transparent);
+      --amber-border: color-mix(in srgb, var(--data-3) 40%, transparent);
+      --error-border: color-mix(in srgb, var(--error) 40%, transparent);
+      --primary-hover: color-mix(in srgb, var(--primary) 85%, var(--on-surface));
+      --area-1-fill: color-mix(in srgb, var(--data-1) 14%, transparent);
+      --area-2-fill: color-mix(in srgb, var(--data-2) 14%, transparent);
+      --area-3-fill: color-mix(in srgb, var(--data-3) 14%, transparent);
+
+      /* Shared tokens */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+      --print-bg: #ffffff;
+      --print-ink: #111a1e;
+      --print-border: #cbd5e1;
+      --print-muted: #475569;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .page-title {
+      font-size: var(--display-size);
+      line-height: 1.1;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      line-height: 1.16;
+    }
+
+    .subhead {
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      font-weight: 600;
+    }
+
+    .lede {
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      margin: var(--space-sm) 0 0 0;
+      font-size: var(--body-size);
+    }
+
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .mono-val {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header & Pipeline Strip */
+    .suite-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--hairline);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Pipeline Connector Strip */
+    .pipeline-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: center;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+
+    .pipe-node {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .pipe-node:hover {
+      background: var(--surface-container);
+      box-shadow: inset 0 0 0 1px var(--outline);
+    }
+
+    .pipe-node.is-active {
+      background: var(--primary-container);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .pipe-node-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .pipe-node-metric {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .pipe-node-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pipe-arrow {
+      color: var(--secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 var(--space-xs);
+    }
+
+    /* Panels & Wells (Aurora treatments 1 & 5) */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .step-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    .step-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .step-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .results-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    /* Metric Tiles (Aurora treatment 4) */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-tile {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .metric-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.375rem, 1.15rem + 0.7vw, 1.75rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .metric-delta.is-positive { color: var(--tertiary); }
+    .metric-delta.is-warning { color: var(--warning); }
+    .metric-delta.is-error { color: var(--error); }
+    .metric-delta.is-primary { color: var(--primary); }
+
+    /* Status chips (Aurora treatment 3) */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid var(--sage-border);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      width: fit-content;
+    }
+
+    .status-chip.is-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: var(--cyan-border);
+    }
+
+    .status-chip.is-warning {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border-color: var(--amber-border);
+    }
+
+    .status-chip.is-error {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: var(--error-border);
+    }
+
+    /* Form Controls */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    label.field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      min-height: 44px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      font-variant-numeric: tabular-nums;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    input[type="number"]:hover,
+    input[type="text"]:hover,
+    select:hover,
+    textarea:hover {
+      background: var(--surface-container-low);
+      box-shadow: inset 0 0 0 1px var(--outline);
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--focus);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      background: transparent;
+      margin: 0;
+    }
+
+    /* Buttons */
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--on-surface);
+      box-shadow: inset 0 0 0 1px var(--outline);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+
+    .btn-preset {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--label-size);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+    }
+
+    .btn-preset:hover:not(:disabled) {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+
+    .btn-preset.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Toggle Switch */
+    .toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    .toggle-card input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Charts */
+    .charts-two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .chart-panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 290px;
+      height: 290px;
+    }
+
+    .chart-wrap.is-tall {
+      min-height: 350px;
+      height: 350px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      background: var(--surface-container-low);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--body-size);
+    }
+
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-bottom: var(--hairline);
+    }
+
+    td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    th.num, td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Callouts & Verdict Banner */
+    .verdict-box {
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container-low);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .verdict-box.is-cyan {
+      background: var(--cyan-tint);
+      border-color: var(--cyan-border);
+    }
+
+    .verdict-box.is-sage {
+      background: var(--sage-tint);
+      border-color: var(--sage-border);
+    }
+
+    .verdict-box.is-warning {
+      background: var(--amber-tint);
+      border-color: var(--amber-border);
+    }
+
+    .verdict-box.is-error {
+      background: var(--error-tint);
+      border-color: var(--error-border);
+    }
+
+    /* SVG Bayes Tree & IC Bar */
+    .svg-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+
+    .svg-well svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Inline status message */
+    .inline-msg {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      border: var(--hairline);
+      color: var(--on-surface-variant);
+      display: none;
+    }
+
+    .inline-msg.is-visible { display: block; }
+    .inline-msg.is-error {
+      background: var(--error-tint);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+    .inline-msg.is-success {
+      background: var(--sage-tint);
+      border-color: var(--sage-border);
+      color: var(--tertiary);
+    }
+
+    /* Collapsible technical details */
+    details.tech-note {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    details.tech-note summary {
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--primary);
+      padding: var(--space-xs) 0;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    details.tech-note summary::-webkit-details-marker { display: none; }
+
+    details.tech-note .tech-body {
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--hairline);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    code.formula {
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      color: var(--on-primary-container);
+      display: inline-block;
+      word-break: break-word;
+    }
+
+    /* Export bar & footer */
+    .export-panel {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .export-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .sources-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-lg);
+      color: var(--on-surface-variant);
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* File drop / upload button */
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .step-grid {
+        grid-template-columns: 1fr;
+      }
+      .pipeline-strip {
+        grid-template-columns: 1fr;
+      }
+      .pipe-arrow {
+        transform: rotate(90deg);
+        padding: var(--space-xs) 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+      .slider-pair {
+        grid-template-columns: 1fr;
+      }
+      .chart-wrap, .chart-wrap.is-tall {
+        min-height: 250px;
+        height: 250px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print / PDF Export styles */
+    @media print {
+      body {
+        background: var(--print-bg);
+        color: var(--print-ink);
+      }
+      .no-print { display: none !important; }
+      .panel, .metric-tile, .well, .table-wrap {
+        background: var(--print-bg) !important;
+        border: 1px solid var(--print-border) !important;
+        color: var(--print-ink) !important;
+        break-inside: avoid;
+      }
+      .page-title, .section-title, .metric-value, td, th {
+        color: var(--print-ink) !important;
+      }
+      .data-label, .lede, .metric-delta {
+        color: var(--print-muted) !important;
+      }
+      .step-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid" id="suite-root">
+    <!-- HEADER -->
+    <header class="suite-header">
+      <div class="header-top">
+        <div>
+          <h1 class="page-title">Suite Unificada Quant</h1>
+          <p class="lede">
+            Tubería cuantitativa de tres etapas: valida si existe un sesgo real frente al azar, depura falsos positivos con actualización bayesiana y somete la estrategia a 1.000 trayectorias Monte Carlo para dimensionar riesgo de ruina y drawdown al 95&nbsp;% de confianza.
+          </p>
+        </div>
+        <div class="header-actions no-print">
+          <button type="button" class="btn-secondary" onclick="syncAllSteps(true)" title="Propagar parámetros del Paso 1 y Paso 2 hacia el motor Monte Carlo">
+            <i data-lucide="workflow" width="16" height="16"></i>
+            Sincronizar tubería
+          </button>
+          <button type="button" class="btn-ghost" onclick="handleResetState(this)">
+            <i data-lucide="rotate-ccw" width="16" height="16"></i>
+            Restablecer
+          </button>
+        </div>
+      </div>
+
+      <!-- PIPELINE FLOW OVERVIEW -->
+      <nav class="pipeline-strip" aria-label="Flujo de la tubería cuantitativa de 3 pasos">
+        <a href="#paso-1" class="pipe-node is-active" id="pipe-card-1" onclick="setActiveStep(1)">
+          <div class="pipe-node-head">
+            <span class="data-label">Paso 1 · Sesgos</span>
+            <span class="status-chip is-cyan" id="pipe-badge-1">p = 0.453</span>
+          </div>
+          <div class="pipe-node-metric" id="pipe-val-1">52.5% UP · Skew -0.36</div>
+          <div class="pipe-node-sub" id="pipe-sub-1">NAS100 · Sin sesgo direccional</div>
+        </a>
+
+        <div class="pipe-arrow" aria-hidden="true">
+          <i data-lucide="arrow-right" width="18" height="18"></i>
+        </div>
+
+        <a href="#paso-2" class="pipe-node" id="pipe-card-2" onclick="setActiveStep(2)">
+          <div class="pipe-node-head">
+            <span class="data-label">Paso 2 · Filtro Bayes</span>
+            <span class="status-chip" id="pipe-badge-2">+33.2 pp</span>
+          </div>
+          <div class="pipe-node-metric" id="pipe-val-2">P(Real|S) = 63.2%</div>
+          <div class="pipe-node-sub" id="pipe-sub-2">A priori 30% → Filtro activo</div>
+        </a>
+
+        <div class="pipe-arrow" aria-hidden="true">
+          <i data-lucide="arrow-right" width="18" height="18"></i>
+        </div>
+
+        <a href="#paso-3" class="pipe-node" id="pipe-card-3" onclick="setActiveStep(3)">
+          <div class="pipe-node-head">
+            <span class="data-label">Paso 3 · Monte Carlo</span>
+            <span class="status-chip is-warning" id="pipe-badge-3">1.000 rutas</span>
+          </div>
+          <div class="pipe-node-metric" id="pipe-val-3">DD95: 14.8%</div>
+          <div class="pipe-node-sub" id="pipe-sub-3">Ruina: 0.4% · P50: +$2.410</div>
+        </a>
+      </nav>
+
+      <div id="global-status-msg" class="inline-msg" role="status" aria-live="polite"></div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- PASO 1: DIAGNÓSTICO Y PRUEBA DE SESGOS ESTADÍSTICOS                   -->
+    <!-- ===================================================================== -->
+    <section id="paso-1" class="step-section" aria-labelledby="titulo-paso-1">
+      <div class="step-header">
+        <div class="step-header-left">
+          <span class="data-label">Paso 1 de 3 · Inferencia y Asimetría</span>
+          <h2 class="section-title" id="titulo-paso-1">Diagnóstico y Prueba de Sesgos Estadísticos</h2>
+        </div>
+        <div class="preset-row no-print">
+          <button type="button" class="btn-preset is-selected" id="preset-p1-nas100" onclick="loadStep1Preset('nas100')">NAS100 (257d)</button>
+          <button type="button" class="btn-preset" id="preset-p1-spx500" onclick="loadStep1Preset('spx500')">SPX500 (257d)</button>
+          <button type="button" class="btn-preset" id="preset-p1-biased" onclick="loadStep1Preset('biased')">Sistema con sesgo</button>
+          <button type="button" class="btn-preset" id="preset-p1-reversion" onclick="loadStep1Preset('reversion')">Reversión intradía</button>
+        </div>
+      </div>
+
+      <div class="step-grid">
+        <!-- CONTROLES PASO 1 -->
+        <aside class="panel controls-stack" aria-label="Parámetros del Paso 1">
+          <div class="field-group">
+            <label class="field-label" for="p1-asset-name">Nombre de serie / activo</label>
+            <input type="text" id="p1-asset-name" value="NAS100 (12 meses)" oninput="recalcStep1FromInputs()">
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="p1-days-up">Días alcistas (UP)</label>
+              <input type="number" id="p1-days-up" min="1" max="5000" step="1" value="135" oninput="recalcStep1FromInputs()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="p1-days-down">Días bajistas (DOWN)</label>
+              <input type="number" id="p1-days-down" min="1" max="5000" step="1" value="122" oninput="recalcStep1FromInputs()">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="p1-mean-up">Media UP (%)</label>
+              <input type="number" id="p1-mean-up" min="0.05" max="20" step="0.01" value="1.062" oninput="recalcStep1FromInputs()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="p1-mean-down">Media DOWN (%)</label>
+              <input type="number" id="p1-mean-down" min="-20" max="-0.05" step="0.01" value="-1.104" oninput="recalcStep1FromInputs()">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="p1-sd-up">Desv. Est. UP (%)</label>
+              <input type="number" id="p1-sd-up" min="0.05" max="15" step="0.05" value="0.80" oninput="recalcStep1FromInputs()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="p1-sd-down">Desv. Est. DOWN (%)</label>
+              <input type="number" id="p1-sd-down" min="0.05" max="15" step="0.05" value="1.20" oninput="recalcStep1FromInputs()">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="p1-corr-slider">
+              <span>Correlación Mañana → Tarde (r)</span>
+              <span id="p1-corr-badge">0.02</span>
+            </label>
+            <div class="slider-pair">
+              <input type="range" id="p1-corr-slider" min="-0.85" max="0.85" step="0.01" value="0.02" oninput="syncP1CorrFromSlider(this.value)">
+              <input type="number" id="p1-corr-input" min="-0.85" max="0.85" step="0.01" value="0.02" oninput="syncP1CorrFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="well field-group">
+            <label class="field-label" for="p1-csv-paste">Cargar datos propios (CSV: retorno%, o mañana%,tarde%)</label>
+            <textarea id="p1-csv-paste" placeholder="Opcional: pega retornos diarios separados por coma o salto de línea (ej: 1.2, -0.8, 0.45…) o sube un archivo .csv"></textarea>
+            <div class="preset-row">
+              <label class="btn btn-secondary" for="p1-csv-file">
+                <i data-lucide="upload" width="14" height="14"></i>
+                Subir CSV
+              </label>
+              <input type="file" id="p1-csv-file" class="file-input-hidden" accept=".csv,.txt" onchange="handleStep1File(this)">
+              <button type="button" class="btn-ghost" onclick="applyStep1CsvText()">Aplicar serie</button>
+            </div>
+            <div id="p1-csv-msg" class="inline-msg"></div>
+          </div>
+
+          <button type="button" class="btn-primary no-print" onclick="pushStep1ToPipeline()">
+            <i data-lucide="arrow-down-right" width="16" height="16"></i>
+            Enviar tasa y retornos a Pasos 2 y 3
+          </button>
+        </aside>
+
+        <!-- RESULTADOS PASO 1 -->
+        <div class="results-stack">
+          <div class="metrics-grid">
+            <div class="metric-tile">
+              <span class="data-label">Prueba Binomial (H₀: p = 50%)</span>
+              <div class="metric-value" id="p1-binom-p">p = 0.453</div>
+              <div class="metric-delta" id="p1-binom-verdict">Sin sesgo (como moneda)</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Proporción e IC 95%</span>
+              <div class="metric-value" id="p1-prop-val">52.5%</div>
+              <div class="metric-delta" id="p1-ic-range">IC95%: [46.4%, 58.6%]</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Asimetría (Skewness)</span>
+              <div class="metric-value" id="p1-skew-val">-0.36</div>
+              <div class="metric-delta" id="p1-ratio-val">Ratio extremismo: 1.04x</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Correlación de Pearson (r)</span>
+              <div class="metric-value" id="p1-pearson-val">r = 0.020</div>
+              <div class="metric-delta" id="p1-pearson-verdict">Sin continuidad (p = 0.75)</div>
+            </div>
+          </div>
+
+          <!-- Diagnóstico textual + Barra visual IC95% -->
+          <div class="panel">
+            <div class="chart-head">
+              <div>
+                <span class="data-label">Intervalo de Confianza al 95% frente a moneda justa (50%)</span>
+                <h3 class="subhead" id="p1-ic-headline">El 50% cae dentro del intervalo: no hay evidencia estadística de sesgo</h3>
+              </div>
+              <span class="status-chip" id="p1-tcl-chip">TCL válido: np(1-p) = 64.1 ≥ 9</span>
+            </div>
+
+            <div class="svg-well" id="p1-ic-svg-wrap" style="margin-top: var(--space-md);"></div>
+
+            <div class="verdict-box is-cyan" id="p1-insight-box" style="margin-top: var(--space-md);">
+              <span class="data-label">Lectura cuantitativa de diagnóstico</span>
+              <div id="p1-insight-text">
+                Aunque el 52.5% de los días cerraron al alza, la prueba binomial exacta (p = 0.453 ≥ 0.05) indica que es indistinguible del azar. La trampa oculta está en la asimetría negativa (-0.36): las caídas concentran mayor violencia estadística que las subidas.
+              </div>
+            </div>
+          </div>
+
+          <div class="charts-two-col">
+            <div class="chart-panel">
+              <div class="chart-head">
+                <h3 class="subhead">Distribución de Rendimientos (Skewness)</h3>
+                <span class="data-label" id="p1-dist-unit">Frecuencia diaria (%)</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-p1-skew"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-head">
+                <h3 class="subhead">Dispersión Mañana vs. Tarde (Pearson)</h3>
+                <span class="data-label" id="p1-scatter-unit">Continuidad vs. Reversión</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-p1-scatter"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <details class="tech-note">
+            <summary>
+              <i data-lucide="sigma" width="14" height="14"></i>
+              Fórmulas aplicadas y criterio de convergencia normal
+            </summary>
+            <div class="tech-body">
+              <div><strong>Prueba Binomial exacta (2 colas):</strong> <code class="formula">P = Σ C(n, i)·0.5ⁿ para todo i con P(X=i) ≤ P(X=k)</code>. Se rechaza H₀ si p &lt; 0.05.</div>
+              <div><strong>IC 95% proporción:</strong> <code class="formula">p̂ ± 1.96 · √[ p̂(1 - p̂) / n ]</code>. Aproximación normal válida cuando <code class="formula">n·p·(1-p) ≥ 9</code>.</div>
+              <div><strong>Skewness y Pearson:</strong> <code class="formula">g₁ = m₃ / m₂^(3/2)</code>; <code class="formula">r = Cov(X,Y) / (sₓ·sᵧ)</code> con prueba t de Student de n−2 grados de libertad.</div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PASO 2: OPTIMIZACIÓN Y FILTRO BAYESIANO DE ALERTAS                    -->
+    <!-- ===================================================================== -->
+    <section id="paso-2" class="step-section" aria-labelledby="titulo-paso-2">
+      <div class="step-header">
+        <div class="step-header-left">
+          <span class="data-label">Paso 2 de 3 · Actualización de Verosimilitud</span>
+          <h2 class="section-title" id="titulo-paso-2">Optimización y Filtro Bayesiano de Alertas</h2>
+        </div>
+        <div class="preset-row no-print">
+          <button type="button" class="btn-preset is-selected" id="preset-p2-trading" onclick="loadStep2Preset('trading')">Señal Trading (30% prior)</button>
+          <button type="button" class="btn-preset" id="preset-p2-spam" onclick="loadStep2Preset('spam')">Filtro Anti-Spam (5% FP)</button>
+          <button type="button" class="btn-preset" id="preset-p2-paradox" onclick="loadStep2Preset('paradox')">Paradoja Tasa Base (0.1%)</button>
+          <button type="button" class="btn-preset" id="preset-p2-from1" onclick="loadStep2FromStep1()">Usar tasa del Paso 1</button>
+        </div>
+      </div>
+
+      <div class="step-grid">
+        <!-- CONTROLES PASO 2 -->
+        <aside class="panel controls-stack" aria-label="Parámetros del Filtro Bayesiano">
+          <div class="field-group">
+            <label class="field-label" for="p2-prior-slider">
+              <span>Prior P(Real) — Tasa base (%)</span>
+              <span id="p2-prior-badge">30.0%</span>
+            </label>
+            <div class="slider-pair">
+              <input type="range" id="p2-prior-slider" min="0.1" max="95" step="0.1" value="30" oninput="syncP2PriorFromSlider(this.value)">
+              <input type="number" id="p2-prior-input" min="0.1" max="95" step="0.1" value="30" oninput="syncP2PriorFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="p2-sens-slider">
+              <span>Sensibilidad P(Alerta | Real) (%)</span>
+              <span id="p2-sens-badge">80.0%</span>
+            </label>
+            <div class="slider-pair">
+              <input type="range" id="p2-sens-slider" min="5" max="99.9" step="0.5" value="80" oninput="syncP2SensFromSlider(this.value)">
+              <input type="number" id="p2-sens-input" min="5" max="99.9" step="0.5" value="80" oninput="syncP2SensFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="p2-fp-slider">
+              <span>Falsos Positivos P(Alerta | Falsa) (%)</span>
+              <span id="p2-fp-badge">20.0%</span>
+            </label>
+            <div class="slider-pair">
+              <input type="range" id="p2-fp-slider" min="0.1" max="80" step="0.1" value="20" oninput="syncP2FpFromSlider(this.value)">
+              <input type="number" id="p2-fp-input" min="0.1" max="80" step="0.1" value="20" oninput="syncP2FpFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="p2-confirmations">Confirmaciones independientes (actualización secuencial)</label>
+            <select id="p2-confirmations" onchange="recalcStep2()">
+              <option value="1" selected>1 señal (filtro simple)</option>
+              <option value="2">2 señales independientes consecutivas</option>
+              <option value="3">3 señales independientes consecutivas</option>
+            </select>
+          </div>
+
+          <div class="well field-group">
+            <span class="data-label">Frecuencia natural equivalente (10.000 eventos)</span>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Estado</th>
+                    <th class="num">Alerta (+)</th>
+                    <th class="num">Sin alerta (−)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Evento Real</td>
+                    <td class="num" id="p2-tbl-vp">2.400</td>
+                    <td class="num" id="p2-tbl-fn">600</td>
+                  </tr>
+                  <tr>
+                    <td>Ruptura Falsa</td>
+                    <td class="num" id="p2-tbl-fp">1.400</td>
+                    <td class="num" id="p2-tbl-vn">5.600</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary no-print" onclick="pushStep2ToStep3()">
+            <i data-lucide="filter" width="16" height="16"></i>
+            Aplicar filtro al Paso 3 (Monte Carlo)
+          </button>
+        </aside>
+
+        <!-- RESULTADOS PASO 2 -->
+        <div class="results-stack">
+          <div class="metrics-grid">
+            <div class="metric-tile">
+              <span class="data-label">Posteriori P(Real | Alerta)</span>
+              <div class="metric-value" id="p2-post-val">63.16%</div>
+              <div class="metric-delta is-positive" id="p2-gain-val">+33.16 pp sobre prior</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Tasa de Falsa Alarma</span>
+              <div class="metric-value" id="p2-fdr-val">36.84%</div>
+              <div class="metric-delta" id="p2-fdr-note">P(Falsa | Alerta) restante</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Evidencia Total P(Alerta)</span>
+              <div class="metric-value" id="p2-evidence-val">38.00%</div>
+              <div class="metric-delta" id="p2-lr-val">Razón de verosimilitud LR+: 4.00x</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Descarte Negativo P(Falsa | −)</span>
+              <div class="metric-value" id="p2-npv-val">90.32%</div>
+              <div class="metric-delta" id="p2-spec-val">Especificidad: 80.0%</div>
+            </div>
+          </div>
+
+          <!-- Diagrama de Árbol Bayesiano SVG -->
+          <div class="panel">
+            <div class="chart-head">
+              <div>
+                <span class="data-label">Árbol de Probabilidades y Verosimilitud</span>
+                <h3 class="subhead">Descomposición de rutas hacia la señal observada</h3>
+              </div>
+              <span class="status-chip is-cyan" id="p2-seq-chip">1 confirmación activa</span>
+            </div>
+            <div class="svg-well" id="p2-tree-svg-wrap" style="margin-top: var(--space-md);"></div>
+            <div class="verdict-box is-sage" id="p2-verdict-box" style="margin-top: var(--space-md);">
+              <span class="data-label">Evaluación del filtro</span>
+              <div id="p2-verdict-text">
+                El filtro eleva la probabilidad de señal válida desde 30.0% (a priori) hasta 63.16% (a posteriori), reduciendo las operaciones en rupturas falsas de 70.0% a 36.84%.
+              </div>
+            </div>
+          </div>
+
+          <div class="charts-two-col">
+            <div class="chart-panel">
+              <div class="chart-head">
+                <h3 class="subhead">Sensibilidad a la Tasa Base (Prior vs. Posteriori)</h3>
+                <span class="data-label">Curva de actualización (%)</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-p2-curve"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-head">
+                <h3 class="subhead">Reducción de Falsos Positivos por Confirmación</h3>
+                <span class="data-label">Actualización secuencial 0 → 3 señales</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-p2-seq"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PASO 3: MOTOR DE SIMULACIÓN MONTE CARLO DE ESTRÉS                     -->
+    <!-- ===================================================================== -->
+    <section id="paso-3" class="step-section" aria-labelledby="titulo-paso-3">
+      <div class="step-header">
+        <div class="step-header-left">
+          <span class="data-label">Paso 3 de 3 · Pruebas de Estrés y Capital</span>
+          <h2 class="section-title" id="titulo-paso-3">Motor de Simulación Monte Carlo de Estrés</h2>
+        </div>
+        <div class="preset-row no-print">
+          <button type="button" class="btn-preset is-selected" id="preset-p3-bernoulli" onclick="setMcMode('bernoulli')">Bernoulli / Binomial</button>
+          <button type="button" class="btn-preset" id="preset-p3-normal" onclick="setMcMode('normal')">Normal Continua</button>
+          <button type="button" class="btn-preset" id="preset-p3-bootstrap" onclick="setMcMode('bootstrap')">Bootstrap CSV / Histórico</button>
+        </div>
+      </div>
+
+      <div class="step-grid">
+        <!-- CONTROLES PASO 3 -->
+        <aside class="panel controls-stack" aria-label="Configuración del Motor Monte Carlo">
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="p3-capital">Capital inicial ($)</label>
+              <input type="number" id="p3-capital" min="100" max="10000000" step="500" value="10000" onchange="runMonteCarlo()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="p3-risk-pct">Riesgo por operación (%)</label>
+              <input type="number" id="p3-risk-pct" min="0.1" max="25" step="0.1" value="1.5" onchange="runMonteCarlo()">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="p3-trades">Operaciones (N)</label>
+              <input type="number" id="p3-trades" min="30" max="500" step="10" value="100" onchange="runMonteCarlo()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="p3-sims">Trayectorias (M)</label>
+              <input type="number" id="p3-sims" min="200" max="5000" step="100" value="1000" onchange="runMonteCarlo()">
+            </div>
+          </div>
+
+          <!-- Campos específicos Bernoulli -->
+          <div id="p3-group-bernoulli" class="controls-stack">
+            <div class="field-group">
+              <label class="field-label" for="p3-winrate-slider">
+                <span>Win Rate base p (%)</span>
+                <span id="p3-winrate-badge">52.5%</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="p3-winrate-slider" min="10" max="90" step="0.1" value="52.5" oninput="syncP3WinFromSlider(this.value)">
+                <input type="number" id="p3-winrate-input" min="10" max="90" step="0.1" value="52.5" oninput="syncP3WinFromNumber(this.value)">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field-group">
+                <label class="field-label" for="p3-rr">Ratio Recompensa / Riesgo</label>
+                <input type="number" id="p3-rr" min="0.2" max="10" step="0.1" value="1.4" onchange="runMonteCarlo()">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="p3-cost">Costo / operación (%)</label>
+                <input type="number" id="p3-cost" min="0" max="5" step="0.01" value="0.05" onchange="runMonteCarlo()">
+              </div>
+            </div>
+          </div>
+
+          <!-- Campos específicos Normal -->
+          <div id="p3-group-normal" class="controls-stack" style="display: none;">
+            <div class="field-row">
+              <div class="field-group">
+                <label class="field-label" for="p3-norm-mu">Media por trade μ (%)</label>
+                <input type="number" id="p3-norm-mu" min="-5" max="10" step="0.05" value="0.35" onchange="runMonteCarlo()">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="p3-norm-sigma">Volatilidad σ (%)</label>
+                <input type="number" id="p3-norm-sigma" min="0.1" max="20" step="0.1" value="1.80" onchange="runMonteCarlo()">
+              </div>
+            </div>
+          </div>
+
+          <!-- Campos específicos Bootstrap CSV -->
+          <div id="p3-group-bootstrap" class="controls-stack well" style="display: none;">
+            <div class="field-group">
+              <label class="field-label" for="p3-boot-method">Método de reordenación</label>
+              <select id="p3-boot-method" onchange="runMonteCarlo()">
+                <option value="bootstrap" selected>Bootstrap (con reposición — más estresante)</option>
+                <option value="shuffle">Permutación (Shuffle sin reposición)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="p3-boot-csv">Pool de trades históricos (% retorno por trade)</label>
+              <textarea id="p3-boot-csv" placeholder="Ejemplo: 2.1, -1.5, 1.8, -1.4, 3.0… (vacío usa serie del Paso 1)"></textarea>
+            </div>
+            <div class="preset-row">
+              <label class="btn btn-secondary" for="p3-boot-file">
+                <i data-lucide="upload" width="14" height="14"></i>
+                Cargar CSV trades
+              </label>
+              <input type="file" id="p3-boot-file" class="file-input-hidden" accept=".csv,.txt" onchange="handleStep3File(this)">
+              <button type="button" class="btn-ghost" onclick="fillBootstrapFromStep1()">Importar Paso 1</button>
+            </div>
+            <div id="p3-boot-msg" class="inline-msg"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="p3-ruin-pct">Umbral de Ruina (% caída)</label>
+              <input type="number" id="p3-ruin-pct" min="5" max="95" step="5" value="30" onchange="runMonteCarlo()">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="p3-hist-dd">DD Histórico Backtest (%)</label>
+              <input type="number" id="p3-hist-dd" min="0.5" max="90" step="0.5" value="10.0" onchange="runMonteCarlo()">
+            </div>
+          </div>
+
+          <label class="toggle-card" for="p3-use-bayes">
+            <div>
+              <div class="data-label">Acoplar Filtro Bayesiano (Paso 2)</div>
+              <div style="font-size: 0.82rem; color: var(--on-surface-variant);" id="p3-bayes-desc">
+                Ajusta la probabilidad efectiva usando P(Real|Alerta) del Paso 2.
+              </div>
+            </div>
+            <input type="checkbox" id="p3-use-bayes" checked onchange="runMonteCarlo()">
+          </label>
+
+          <button type="button" class="btn-primary no-print" onclick="runMonteCarlo(true)">
+            <i data-lucide="play" width="16" height="16"></i>
+            Ejecutar 1.000+ simulaciones
+          </button>
+        </aside>
+
+        <!-- RESULTADOS PASO 3 -->
+        <div class="results-stack">
+          <div class="metrics-grid">
+            <div class="metric-tile">
+              <span class="data-label">Drawdown Máximo 95% (DD95)</span>
+              <div class="metric-value" id="p3-dd95-val">14.8%</div>
+              <div class="metric-delta" id="p3-dd-robust">Ratio DD95/Hist: 1.48x (Robusto)</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Riesgo de Ruina</span>
+              <div class="metric-value" id="p3-ruin-val">0.4%</div>
+              <div class="metric-delta" id="p3-ruin-note">Trayectorias bajo umbral</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Equidad Mediana (P50)</span>
+              <div class="metric-value" id="p3-p50-val">$12.410</div>
+              <div class="metric-delta" id="p3-ic-mean">IC95% media: [$12.280, $12.640]</div>
+            </div>
+            <div class="metric-tile">
+              <span class="data-label">Banda P5 – P95 Final</span>
+              <div class="metric-value" id="p3-band-val">+$180 / +$5.920</div>
+              <div class="metric-delta" id="p3-capital-rec">Capital sug. (2.5×DD95): 37% colchón</div>
+            </div>
+          </div>
+
+          <!-- Gráfico Principal: Trayectorias de Equidad -->
+          <div class="chart-panel">
+            <div class="chart-head">
+              <div>
+                <h3 class="subhead">Trayectorias de Equidad Monte Carlo (Bandas P5, P50, P95 y 20 rutas muestrales)</h3>
+                <span class="data-label" id="p3-mc-subtitle">Modo Bernoulli · 1.000 simulaciones · Error de estimación ∝ 1/√M</span>
+              </div>
+              <span class="status-chip" id="p3-overfit-chip">Sin señal de overfitting</span>
+            </div>
+            <div class="chart-wrap is-tall">
+              <canvas id="chart-p3-equity"></canvas>
+            </div>
+          </div>
+
+          <div class="charts-two-col">
+            <div class="chart-panel">
+              <div class="chart-head">
+                <h3 class="subhead">Distribución de Drawdown Máximo</h3>
+                <span class="data-label">Percentil 50 vs. DD95%</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-p3-dd"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-head">
+                <h3 class="subhead">Distribución de Capital Final</h3>
+                <span class="data-label">Histograma de resultados</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-p3-final"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Equivalencia Excel (CyTA / Microsoft Support) -->
+          <details class="tech-note">
+            <summary>
+              <i data-lucide="table" width="14" height="14"></i>
+              Equivalencia de fórmulas en Excel (CyTA / Soporte Microsoft) y resumen estadístico
+            </summary>
+            <div class="tech-body">
+              <div><strong>Generación Bernoulli:</strong> <code class="formula" id="p3-excel-bern">=SI(ALEATORIO()&lt;=0.525; Ganancia; -Pérdida)</code></div>
+              <div><strong>Generación Normal:</strong> <code class="formula" id="p3-excel-norm">=INV.NORM.N(ALEATORIO(); 0.0035; 0.018)</code></div>
+              <div><strong>Resumen muestral (1.000 filas):</strong> <code class="formula">=PROMEDIO(B2:B1001)</code> · <code class="formula">=DESVEST(B2:B1001)</code> · <code class="formula">=INTERVALO.CONFIANZA(0.05; DESVEST; 1000)</code></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- EXPORTACIÓN INTEGRAL (CSV / JSON / PDF)                               -->
+    <!-- ===================================================================== -->
+    <section class="panel export-panel no-print" aria-label="Exportación de resultados de la suite">
+      <div>
+        <span class="data-label">Entregables del Análisis</span>
+        <h3 class="subhead">Exportar Diagnóstico, Parámetros Bayesianos y 1.000 Trayectorias</h3>
+      </div>
+      <div class="export-buttons">
+        <button type="button" class="btn-secondary" onclick="exportSuiteCSV()">
+          <i data-lucide="file-spreadsheet" width="16" height="16"></i>
+          Exportar CSV
+        </button>
+        <button type="button" class="btn-secondary" onclick="exportSuiteJSON()">
+          <i data-lucide="braces" width="16" height="16"></i>
+          Exportar JSON
+        </button>
+        <button type="button" class="btn-primary" onclick="exportSuitePDF()">
+          <i data-lucide="printer" width="16" height="16"></i>
+          Exportar PDF / Imprimir
+        </button>
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      <span class="data-label">Fundamento Metodológico y Fuentes</span>
+      <div>
+        Diagnóstico binomial, intervalos de confianza, asimetría (skewness) y correlación intradía basados en análisis cuantitativos de NAS100/SPX500 y criterios de aproximación normal de la Universitat Politècnica de València (UPV). Actualización de verosimilitud y frecuencias naturales según formulaciones clásicas del Teorema de Bayes (Fisimat, Academia Carta Blanca). Motor Monte Carlo, DD95%, criterio de robustez y equivalencias de hoja de cálculo según Microsoft Support (Wayne L. Winston), CyTA, Switch Markets y Backtrex.
+      </div>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* ======================================================================= */
+    /* ESTADO GLOBAL Y UTILIDADES DEFENSIVAS                                   */
+    /* ======================================================================= */
+    const DEFAULT_STATE = {
+      step1: {
+        assetName: `NAS100 (12 meses)`,
+        daysUp: 135,
+        daysDown: 122,
+        meanUp: 1.062,
+        meanDown: -1.104,
+        sdUp: 0.80,
+        sdDown: 1.20,
+        targetCorr: 0.02,
+        customReturns: null,
+        customMorning: null,
+        customAfternoon: null
+      },
+      step2: {
+        priorPct: 30.0,
+        sensPct: 80.0,
+        fpPct: 20.0,
+        confirmations: 1
+      },
+      step3: {
+        mode: `bernoulli`,
+        capital: 10000,
+        riskPct: 1.5,
+        trades: 100,
+        sims: 1000,
+        winRatePct: 52.5,
+        rr: 1.4,
+        costPct: 0.05,
+        normMu: 0.35,
+        normSigma: 1.80,
+        bootMethod: `bootstrap`,
+        bootPoolText: ``,
+        ruinPct: 30,
+        histDdPct: 10.0,
+        useBayes: true,
+        seed: 1337
+      }
+    };
+
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let lastResults = {
+      step1: null,
+      step2: null,
+      step3: null
+    };
+
+    let charts = {
+      p1Skew: null,
+      p1Scatter: null,
+      p2Curve: null,
+      p2Seq: null,
+      p3Equity: null,
+      p3Dd: null,
+      p3Final: null
+    };
+
+    function getCssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function showGlobalMsg(text, type) {
+      const el = document.getElementById('global-status-msg');
+      if (!el) return;
+      el.textContent = text;
+      el.className = `inline-msg is-visible ${type === 'error' ? 'is-error' : 'is-success'}`;
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.className = `inline-msg`;
+      }, 4500);
+    }
+
+    function showLocalMsg(id, text, type) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = `inline-msg is-visible ${type === 'error' ? 'is-error' : 'is-success'}`;
+    }
+
+    function clearLocalMsg(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `inline-msg`;
+      el.textContent = ``;
+    }
+
+    function clamp(val, min, max) {
+      if (!Number.isFinite(val)) return min;
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randNormal(rng) {
+      let u1 = rng();
+      let u2 = rng();
+      if (u1 < 1e-12) u1 = 1e-12;
+      return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+    }
+
+    function percentile(sortedArr, p) {
+      if (!sortedArr || sortedArr.length === 0) return 0;
+      const idx = (sortedArr.length - 1) * p;
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      if (lo === hi) return sortedArr[lo];
+      return sortedArr[lo] + (sortedArr[hi] - sortedArr[lo]) * (idx - lo);
+    }
+
+    function formatCurrency(val) {
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+      return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+    }
+
+    function formatSignedCurrency(val) {
+      const sign = val >= 0 ? '+' : '-';
+      const abs = Math.abs(val);
+      return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+    }
+
+    /* ======================================================================= */
+    /* FUNCIONES MATEMÁTICAS DE PRECISIÓN                                      */
+    /* ======================================================================= */
+    function logGamma(z) {
+      const cof = [
+        76.18009172947146, -86.50532032941677,
+        24.01409824083091, -1.231739572450155,
+        0.1208650973866179e-2, -0.5395239384953e-5
+      ];
+      let x = z;
+      let y = z;
+      let tmp = x + 5.5;
+      tmp -= (x + 0.5) * Math.log(tmp);
+      let ser = 1.000000000190015;
+      for (let j = 0; j < 6; j++) {
+        y += 1;
+        ser += cof[j] / y;
+      }
+      return -tmp + Math.log(2.5066282746310005 * ser / x);
+    }
+
+    function logChoose(n, k) {
+      return logGamma(n + 1) - logGamma(k + 1) - logGamma(n - k + 1);
+    }
+
+    function exactBinomialTwoSided(k, n, p0) {
+      if (n <= 0) return 1;
+      const lnP = Math.log(p0);
+      const lnQ = Math.log(1 - p0);
+      const pk = Math.exp(logChoose(n, k) + k * lnP + (n - k) * lnQ);
+      let sum = 0;
+      for (let i = 0; i <= n; i++) {
+        const pi = Math.exp(logChoose(n, i) + i * lnP + (n - i) * lnQ);
+        if (pi <= pk + 1e-12) {
+          sum += pi;
+        }
+      }
+      return Math.min(1, sum);
+    }
+
+    function normalCdf(z) {
+      const t = 1 / (1 + 0.2316419 * Math.abs(z));
+      const d = 0.3989422804014327 * Math.exp(-z * z / 2);
+      const prob = d * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+      return z >= 0 ? 1 - prob : prob;
+    }
+
+    function pearsonPValue(r, n) {
+      if (n <= 2 || Math.abs(r) >= 0.999999) return Math.abs(r) >= 0.999999 ? 0 : 1;
+      const t = Math.abs(r) * Math.sqrt((n - 2) / (1 - r * r));
+      // Normal approximation adjusted for df when n >= 15
+      const z = t * (1 - 1 / (4 * (n - 2))) / Math.sqrt(1 + (t * t) / (2 * (n - 2)));
+      return Math.min(1, Math.max(0, 2 * (1 - normalCdf(z))));
+    }
+
+    /* ======================================================================= */
+    /* NAVEGACIÓN Y PERSISTENCIA                                               */
+    /* ======================================================================= */
+    function setActiveStep(stepNum) {
+      [1, 2, 3].forEach((n) => {
+        const card = document.getElementById(`pipe-card-${n}`);
+        if (card) {
+          card.classList.toggle('is-active', n === stepNum);
+        }
+      });
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {
+        // Ignorar en entornos sin shim activo
+      }
+    }
+
+    function handleResetState(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Confirmar reinicio`;
+        clearTimeout(btn._armTimer);
+        btn._armTimer = setTimeout(() => {
+          btn.dataset.armed = 'false';
+          btn.innerHTML = `<i data-lucide="rotate-ccw" width="16" height="16"></i> Restablecer`;
+          if (window.lucide) window.lucide.createIcons();
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.innerHTML = `<i data-lucide="rotate-ccw" width="16" height="16"></i> Restablecer`;
+      if (window.lucide) window.lucide.createIcons();
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      applyStateToDom();
+      recalcAll();
+      persistState();
+      showGlobalMsg(`Parámetros restablecidos a los valores de referencia.`, 'success');
+    }
+
+    /* ======================================================================= */
+    /* PASO 1: DIAGNÓSTICO ESTADÍSTICO                                         */
+    /* ======================================================================= */
+    function loadStep1Preset(key) {
+      const presets = {
+        nas100: {
+          assetName: `NAS100 (12 meses)`,
+          daysUp: 135, daysDown: 122,
+          meanUp: 1.062, meanDown: -1.104,
+          sdUp: 0.80, sdDown: 1.20,
+          targetCorr: 0.02
+        },
+        spx500: {
+          assetName: `SPX500 (12 meses)`,
+          daysUp: 132, daysDown: 125,
+          meanUp: 0.692, meanDown: -0.686,
+          sdUp: 0.65, sdDown: 1.05,
+          targetCorr: -0.04
+        },
+        biased: {
+          assetName: `Sistema con Ventaja Alcista`,
+          daysUp: 158, daysDown: 99,
+          meanUp: 1.25, meanDown: -0.95,
+          sdUp: 0.75, sdDown: 0.85,
+          targetCorr: 0.36
+        },
+        reversion: {
+          assetName: `Régimen de Reversión Intradía`,
+          daysUp: 129, daysDown: 128,
+          meanUp: 0.92, meanDown: -1.18,
+          sdUp: 0.70, sdDown: 1.35,
+          targetCorr: -0.42
+        }
+      };
+
+      const p = presets[key];
+      if (!p) return;
+      appState.step1 = Object.assign({}, p, {
+        customReturns: null,
+        customMorning: null,
+        customAfternoon: null
+      });
+
+      ['nas100', 'spx500', 'biased', 'reversion'].forEach((id) => {
+        const el = document.getElementById(`preset-p1-${id}`);
+        if (el) el.classList.toggle('is-selected', id === key);
+      });
+
+      const pasteEl = document.getElementById('p1-csv-paste');
+      if (pasteEl) pasteEl.value = ``;
+      clearLocalMsg('p1-csv-msg');
+      applyStep1StateToDom();
+      recalcStep1();
+      persistState();
+    }
+
+    function applyStep1StateToDom() {
+      const s = appState.step1;
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      };
+      setVal('p1-asset-name', s.assetName);
+      setVal('p1-days-up', s.daysUp);
+      setVal('p1-days-down', s.daysDown);
+      setVal('p1-mean-up', s.meanUp);
+      setVal('p1-mean-down', s.meanDown);
+      setVal('p1-sd-up', s.sdUp);
+      setVal('p1-sd-down', s.sdDown);
+      setVal('p1-corr-slider', s.targetCorr);
+      setVal('p1-corr-input', s.targetCorr);
+      const badge = document.getElementById('p1-corr-badge');
+      if (badge) badge.textContent = Number(s.targetCorr).toFixed(2);
+    }
+
+    function syncP1CorrFromSlider(val) {
+      const numEl = document.getElementById('p1-corr-input');
+      if (numEl) numEl.value = val;
+      const badge = document.getElementById('p1-corr-badge');
+      if (badge) badge.textContent = Number(val).toFixed(2);
+      appState.step1.targetCorr = clamp(parseFloat(val), -0.85, 0.85);
+      appState.step1.customReturns = null;
+      recalcStep1();
+      persistState();
+    }
+
+    function syncP1CorrFromNumber(val) {
+      const v = clamp(parseFloat(val), -0.85, 0.85);
+      const sEl = document.getElementById('p1-corr-slider');
+      if (sEl) sEl.value = v;
+      const badge = document.getElementById('p1-corr-badge');
+      if (badge) badge.textContent = Number(v).toFixed(2);
+      appState.step1.targetCorr = v;
+      appState.step1.customReturns = null;
+      recalcStep1();
+      persistState();
+    }
+
+    function recalcStep1FromInputs() {
+      const getNum = (id, def) => {
+        const el = document.getElementById(id);
+        const v = el ? parseFloat(el.value) : def;
+        return Number.isFinite(v) ? v : def;
+      };
+      const nameEl = document.getElementById('p1-asset-name');
+      appState.step1.assetName = nameEl && nameEl.value.trim() ? nameEl.value.trim() : `Serie personalizada`;
+      appState.step1.daysUp = Math.round(clamp(getNum('p1-days-up', 135), 1, 5000));
+      appState.step1.daysDown = Math.round(clamp(getNum('p1-days-down', 122), 1, 5000));
+      appState.step1.meanUp = clamp(getNum('p1-mean-up', 1.06), 0.01, 25);
+      appState.step1.meanDown = clamp(getNum('p1-mean-down', -1.10), -25, -0.01);
+      appState.step1.sdUp = clamp(getNum('p1-sd-up', 0.80), 0.01, 20);
+      appState.step1.sdDown = clamp(getNum('p1-sd-down', 1.20), 0.01, 20);
+      appState.step1.customReturns = null;
+
+      ['nas100', 'spx500', 'biased', 'reversion'].forEach((id) => {
+        const el = document.getElementById(`preset-p1-${id}`);
+        if (el) el.classList.remove('is-selected');
+      });
+
+      recalcStep1();
+      persistState();
+    }
+
+    function handleStep1File(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const pasteEl = document.getElementById('p1-csv-paste');
+        if (pasteEl) pasteEl.value = e.target.result || ``;
+        applyStep1CsvText();
+      };
+      reader.readAsText(input.files[0]);
+    }
+
+    function applyStep1CsvText() {
+      const pasteEl = document.getElementById('p1-csv-paste');
+      if (!pasteEl) return;
+      const raw = pasteEl.value.trim();
+      if (!raw) {
+        showLocalMsg('p1-csv-msg', `Pega al menos 10 valores numéricos o sube un archivo CSV.`, 'error');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const returns = [];
+      const morning = [];
+      const afternoon = [];
+
+      // Detectar si hay múltiples columnas numéricas (ej: retorno, o mañana,tarde)
+      lines.forEach((line) => {
+        const parts = line.split(/[;, \t]+/).map(x => parseFloat(x.replace(',', '.')));
+        const nums = parts.filter(n => Number.isFinite(n));
+        if (nums.length >= 2) {
+          morning.push(nums[0]);
+          afternoon.push(nums[1]);
+          returns.push(nums[0] + nums[1]);
+        } else if (nums.length === 1) {
+          returns.push(nums[0]);
+        }
+      });
+
+      if (returns.length < 10) {
+        showLocalMsg('p1-csv-msg', `Se encontraron solo ${returns.length} números válidos. Se requieren al menos 10 observaciones.`, 'error');
+        return;
+      }
+
+      const ups = returns.filter(r => r > 0);
+      const downs = returns.filter(r => r <= 0);
+      if (ups.length === 0 || downs.length === 0) {
+        showLocalMsg('p1-csv-msg', `La serie debe incluir retornos positivos y negativos para medir sesgo y asimetría.`, 'error');
+        return;
+      }
+
+      const mean = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
+      const sd = (arr, m) => Math.sqrt(arr.reduce((a, b) => a + (b - m) ** 2, 0) / arr.length);
+
+      const mUp = mean(ups);
+      const mDn = mean(downs);
+      appState.step1.assetName = `Serie CSV (${returns.length} obs)`;
+      appState.step1.daysUp = ups.length;
+      appState.step1.daysDown = downs.length;
+      appState.step1.meanUp = Number(mUp.toFixed(3));
+      appState.step1.meanDown = Number(mDn.toFixed(3));
+      appState.step1.sdUp = Number(Math.max(0.05, sd(ups, mUp)).toFixed(3));
+      appState.step1.sdDown = Number(Math.max(0.05, sd(downs, mDn)).toFixed(3));
+      appState.step1.customReturns = returns;
+      appState.step1.customMorning = morning.length === returns.length ? morning : null;
+      appState.step1.customAfternoon = afternoon.length === returns.length ? afternoon : null;
+
+      applyStep1StateToDom();
+      recalcStep1();
+      persistState();
+      showLocalMsg('p1-csv-msg', `Serie cargada: ${returns.length} observaciones (${ups.length} UP / ${downs.length} DOWN).`, 'success');
+    }
+
+    function generateStep1Sample() {
+      const s = appState.step1;
+      if (s.customReturns && s.customReturns.length >= 10) {
+        const returns = s.customReturns;
+        let morn = s.customMorning;
+        let aft = s.customAfternoon;
+        if (!morn || !aft) {
+          const rng = mulberry32(42);
+          morn = returns.map(r => r * 0.5 + randNormal(rng) * 0.35);
+          aft = morn.map((m, i) => s.targetCorr * m + Math.sqrt(1 - s.targetCorr * s.targetCorr) * (returns[i] * 0.5 + randNormal(rng) * 0.35));
+        }
+        return { returns, morning: morn, afternoon: aft };
+      }
+
+      const rng = mulberry32(42);
+      const returns = [];
+      for (let i = 0; i < s.daysUp; i++) {
+        let v = s.meanUp + randNormal(rng) * s.sdUp;
+        if (v <= 0.01) v = Math.abs(v) + 0.05;
+        returns.push(v);
+      }
+      for (let i = 0; i < s.daysDown; i++) {
+        let v = s.meanDown + randNormal(rng) * s.sdDown;
+        if (v >= -0.01) v = -Math.abs(v) - 0.05;
+        returns.push(v);
+      }
+      // Shuffle deterministic
+      for (let i = returns.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = returns[i];
+        returns[i] = returns[j];
+        returns[j] = tmp;
+      }
+
+      // Generate morning & afternoon pairs with target correlation
+      const rTarget = clamp(s.targetCorr, -0.85, 0.85);
+      const morning = [];
+      const afternoon = [];
+      for (let i = 0; i < returns.length; i++) {
+        const x = randNormal(rng) * 0.7;
+        const z = randNormal(rng) * 0.7;
+        const y = rTarget * x + Math.sqrt(1 - rTarget * rTarget) * z;
+        morning.push(x);
+        afternoon.push(y);
+      }
+      return { returns, morning, afternoon };
+    }
+
+    function recalcStep1() {
+      const s = appState.step1;
+      const total = s.daysUp + s.daysDown;
+      const prop = s.daysUp / total;
+
+      // 1. Prueba binomial exacta
+      const pBinom = exactBinomialTwoSided(s.daysUp, total, 0.5);
+      const binomSig = pBinom < 0.05;
+
+      // 2. IC 95%
+      const se = Math.sqrt(prop * (1 - prop) / total);
+      const margin = 1.96 * se;
+      const icLo = Math.max(0, prop - margin);
+      const icHi = Math.min(1, prop + margin);
+      const contains50 = icLo <= 0.5 && 0.5 <= icHi;
+      const npq = total * prop * (1 - prop);
+
+      // 3. Skewness & Ratio sobre serie
+      const sample = generateStep1Sample();
+      const rets = sample.returns;
+      const meanAll = rets.reduce((a, b) => a + b, 0) / rets.length;
+      let m2 = 0;
+      let m3 = 0;
+      rets.forEach((x) => {
+        const d = x - meanAll;
+        m2 += d * d;
+        m3 += d * d * d;
+      });
+      m2 /= rets.length;
+      m3 /= rets.length;
+      const skewness = m2 > 0 ? m3 / Math.pow(m2, 1.5) : 0;
+
+      const upVals = rets.filter(x => x > 0);
+      const dnVals = rets.filter(x => x <= 0);
+      const meanUpEmp = upVals.length ? upVals.reduce((a, b) => a + b, 0) / upVals.length : s.meanUp;
+      const meanDnEmp = dnVals.length ? dnVals.reduce((a, b) => a + b, 0) / dnVals.length : s.meanDown;
+      const ratioExt = Math.abs(meanDnEmp) / Math.max(0.001, meanUpEmp);
+
+      // 4. Pearson r
+      const mx = sample.morning.reduce((a, b) => a + b, 0) / sample.morning.length;
+      const my = sample.afternoon.reduce((a, b) => a + b, 0) / sample.afternoon.length;
+      let num = 0, dx2 = 0, dy2 = 0;
+      for (let i = 0; i < sample.morning.length; i++) {
+        const dx = sample.morning[i] - mx;
+        const dy = sample.afternoon[i] - my;
+        num += dx * dy;
+        dx2 += dx * dx;
+        dy2 += dy * dy;
+      }
+      const pearsonR = (dx2 > 0 && dy2 > 0) ? num / Math.sqrt(dx2 * dy2) : 0;
+      const pearsonP = pearsonPValue(pearsonR, sample.morning.length);
+
+      lastResults.step1 = {
+        total, prop, pBinom, binomSig, icLo, icHi, margin, contains50, npq,
+        skewness, ratioExt, meanUpEmp, meanDnEmp, pearsonR, pearsonP, sample
+      };
+
+      // Update DOM metrics
+      const setEl = (id, text, cls) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        if (cls !== undefined) el.className = cls;
+      };
+
+      setEl('p1-binom-p', `p = ${pBinom < 0.001 ? '<0.001' : pBinom.toFixed(3)}`);
+      setEl(
+        'p1-binom-verdict',
+        binomSig
+          ? (prop > 0.5 ? `Sesgo alcista real (p < 0.05)` : `Sesgo bajista real (p < 0.05)`)
+          : `Sin evidencia de sesgo (azar)`,
+        `metric-delta ${binomSig ? 'is-positive' : 'is-warning'}`
+      );
+
+      setEl('p1-prop-val', `${(prop * 100).toFixed(1)}%`);
+      setEl(
+        'p1-ic-range',
+        `IC95%: [${(icLo * 100).toFixed(1)}%, ${(icHi * 100).toFixed(1)}%]`,
+        `metric-delta ${contains50 ? '' : 'is-positive'}`
+      );
+
+      setEl('p1-skew-val', skewness.toFixed(2));
+      setEl(
+        'p1-ratio-val',
+        `Ratio extremismo: ${ratioExt.toFixed(2)}x`,
+        `metric-delta ${skewness < -0.15 ? 'is-error' : (skewness > 0.15 ? 'is-positive' : '')}`
+      );
+
+      setEl('p1-pearson-val', `r = ${pearsonR.toFixed(3)}`);
+      let rVerdict = `Sin continuidad (p = ${pearsonP.toFixed(2)})`;
+      let rCls = `metric-delta`;
+      if (pearsonR > 0.25 && pearsonP < 0.05) {
+        rVerdict = `Continuidad significativa (p < 0.05)`;
+        rCls = `metric-delta is-positive`;
+      } else if (pearsonR < -0.25 && pearsonP < 0.05) {
+        rVerdict = `Reversión significativa (p < 0.05)`;
+        rCls = `metric-delta is-primary`;
+      }
+      setEl('p1-pearson-verdict', rVerdict, rCls);
+
+      setEl(
+        'p1-ic-headline',
+        contains50
+          ? `El 50% cae dentro del intervalo: no se puede descartar aleatoriedad`
+          : `El 50% queda fuera del IC95%: existe una asimetría direccional significativa`
+      );
+
+      const tclChip = document.getElementById('p1-tcl-chip');
+      if (tclChip) {
+        tclChip.textContent = `TCL ${npq >= 9 ? 'válido' : 'precaución'}: np(1-p) = ${npq.toFixed(1)} ${npq >= 9 ? '≥ 9' : '< 9'}`;
+        tclChip.className = `status-chip ${npq >= 9 ? '' : 'is-warning'}`;
+      }
+
+      // Insight text
+      const insightBox = document.getElementById('p1-insight-box');
+      const insightText = document.getElementById('p1-insight-text');
+      if (insightBox && insightText) {
+        const skewDesc = skewness < -0.15
+          ? `asimetría negativa (${skewness.toFixed(2)}), donde las caídas son ${ratioExt.toFixed(2)}x más intensas en magnitud que las subidas`
+          : (skewness > 0.15
+            ? `asimetría positiva (${skewness.toFixed(2)}), con cola derecha favorable`
+            : `distribución aproximadamente simétrica (${skewness.toFixed(2)})`);
+        const corrDesc = Math.abs(pearsonR) < 0.15
+          ? `La correlación mañana→tarde es nula (r = ${pearsonR.toFixed(2)}), desaconsejando operar continuación ciega.`
+          : (pearsonR < -0.15
+            ? `La correlación negativa (r = ${pearsonR.toFixed(2)}) sugiere oportunidades de reversión a la media.`
+            : `La correlación positiva (r = ${pearsonR.toFixed(2)}) respalda estrategias de continuidad.`);
+
+        insightText.textContent = `${s.assetName}: ${s.daysUp} días UP vs. ${s.daysDown} DOWN (${(prop * 100).toFixed(1)}%). La prueba binomial arroja p = ${pBinom.toFixed(3)} (${binomSig ? 'estadísticamente significativo' : 'indistinguible de una moneda justa'}). Además, presenta ${skewDesc}. ${corrDesc}`;
+        insightBox.className = `verdict-box ${binomSig ? 'is-sage' : 'is-cyan'}`;
+      }
+
+      // Pipeline card 1
+      setEl('pipe-badge-1', `p = ${pBinom < 0.001 ? '<0.001' : pBinom.toFixed(3)}`, `status-chip ${binomSig ? '' : 'is-cyan'}`);
+      setEl('pipe-val-1', `${(prop * 100).toFixed(1)}% UP · Skew ${skewness.toFixed(2)}`);
+      setEl('pipe-sub-1', `${s.assetName} · ${binomSig ? 'Sesgo válido' : 'Sin sesgo direccional'}`);
+
+      renderStep1ICBar(prop, icLo, icHi, contains50);
+      renderStep1Charts(sample, skewness, pearsonR);
+    }
+
+    function renderStep1ICBar(prop, lo, hi, contains50) {
+      const wrap = document.getElementById('p1-ic-svg-wrap');
+      if (!wrap) return;
+      const cPrimary = getCssToken('--primary');
+      const cSage = getCssToken('--tertiary');
+      const cError = getCssToken('--error');
+      const cMuted = getCssToken('--on-surface-variant');
+      const cText = getCssToken('--on-surface');
+      const cTrack = getCssToken('--surface-container-high');
+      const cFont = getCssToken('--font-label');
+
+      const minP = 0.25;
+      const maxP = 0.75;
+      const toX = (p) => 40 + ((clamp(p, minP, maxP) - minP) / (maxP - minP)) * 560;
+      const x50 = toX(0.5);
+      const xLo = toX(lo);
+      const xHi = toX(hi);
+      const xP = toX(prop);
+      const barColor = contains50 ? cPrimary : cSage;
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 640 92" role="img" aria-label="Gráfico de intervalo de confianza del 95 por ciento frente al 50 por ciento">
+          <line x1="40" y1="48" x2="600" y2="48" stroke="${cTrack}" stroke-width="6" stroke-linecap="round" />
+          <line x1="${x50}" y1="16" x2="${x50}" y2="74" stroke="${cError}" stroke-width="2" stroke-dasharray="4 3" />
+          <text x="${x50}" y="12" fill="${cError}" font-family="${cFont}" font-size="11" text-anchor="middle">50% (Moneda Justa)</text>
+          <line x1="${xLo}" y1="48" x2="${xHi}" y2="48" stroke="${barColor}" stroke-width="6" stroke-linecap="round" />
+          <line x1="${xLo}" y1="38" x2="${xLo}" y2="58" stroke="${barColor}" stroke-width="2.5" />
+          <line x1="${xHi}" y1="38" x2="${xHi}" y2="58" stroke="${barColor}" stroke-width="2.5" />
+          <circle cx="${xP}" cy="48" r="6" fill="${cText}" stroke="${barColor}" stroke-width="3" />
+          <text x="${xLo}" y="78" fill="${cMuted}" font-family="${cFont}" font-size="11" text-anchor="middle">${(lo * 100).toFixed(1)}%</text>
+          <text x="${xHi}" y="78" fill="${cMuted}" font-family="${cFont}" font-size="11" text-anchor="middle">${(hi * 100).toFixed(1)}%</text>
+          <text x="${xP}" y="30" fill="${cText}" font-family="${cFont}" font-size="12" font-weight="600" text-anchor="middle">${(prop * 100).toFixed(1)}%</text>
+          <text x="40" y="78" fill="${cMuted}" font-family="${cFont}" font-size="10" text-anchor="start">25%</text>
+          <text x="600" y="78" fill="${cMuted}" font-family="${cFont}" font-size="10" text-anchor="end">75%</text>
+        </svg>
+      `;
+    }
+
+    function renderStep1Charts(sample, skewness, pearsonR) {
+      const c1 = getCssToken('--data-1');
+      const c2 = getCssToken('--data-2');
+      const c4 = getCssToken('--data-4');
+      const cGrid = getCssToken('--outline-variant');
+      const cText = getCssToken('--on-surface-variant');
+      const cCtx = getCssToken('--data-context');
+      const fontMono = getCssToken('--font-label');
+
+      // Histograma de rendimientos
+      const canvasSkew = document.getElementById('chart-p1-skew');
+      if (canvasSkew && window.Chart) {
+        const rets = sample.returns;
+        const minR = Math.min(...rets);
+        const maxR = Math.max(...rets);
+        const bins = 18;
+        const step = Math.max(0.1, (maxR - minR) / bins);
+        const counts = new Array(bins).fill(0);
+        const labels = [];
+        const bgColors = [];
+
+        for (let b = 0; b < bins; b++) {
+          const center = minR + (b + 0.5) * step;
+          labels.push(`${center.toFixed(1)}%`);
+          bgColors.push(center >= 0 ? c2 : c4);
+        }
+
+        rets.forEach((v) => {
+          let idx = Math.floor((v - minR) / step);
+          if (idx >= bins) idx = bins - 1;
+          if (idx < 0) idx = 0;
+          counts[idx]++;
+        });
+
+        if (charts.p1Skew) charts.p1Skew.destroy();
+        charts.p1Skew = new Chart(canvasSkew.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `Días`,
+              data: counts,
+              backgroundColor: bgColors,
+              borderRadius: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  title: (items) => `Retorno ~ ${items[0].label}`,
+                  label: (item) => `${item.raw} observaciones`
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: cText, font: { family: fontMono, size: 10 }, maxTicksLimit: 8 },
+                grid: { display: false }
+              },
+              y: {
+                ticks: { color: cText, font: { family: fontMono, size: 10 } },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+
+      // Scatter Mañana vs Tarde
+      const canvasScat = document.getElementById('chart-p1-scatter');
+      if (canvasScat && window.Chart) {
+        const pts = sample.morning.slice(0, 180).map((m, i) => ({
+          x: Number(m.toFixed(3)),
+          y: Number(sample.afternoon[i].toFixed(3))
+        }));
+
+        const xs = pts.map(p => p.x);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const linePts = [
+          { x: minX, y: pearsonR * minX },
+          { x: maxX, y: pearsonR * maxX }
+        ];
+
+        if (charts.p1Scatter) charts.p1Scatter.destroy();
+        charts.p1Scatter = new Chart(canvasScat.getContext('2d'), {
+          type: 'scatter',
+          data: {
+            datasets: [
+              {
+                label: `Sesiones`,
+                data: pts,
+                backgroundColor: c1,
+                pointRadius: 3
+              },
+              {
+                type: 'line',
+                label: `Tendencia (r=${pearsonR.toFixed(2)})`,
+                data: linePts,
+                borderColor: Math.abs(pearsonR) > 0.25 ? c2 : cCtx,
+                borderWidth: 2,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: {
+                labels: { color: cText, font: { family: fontMono, size: 11 } }
+              }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: `Cambio Mañana (%)`, color: cText, font: { family: fontMono, size: 10 } },
+                ticks: { color: cText, font: { family: fontMono, size: 10 } },
+                grid: { color: cGrid }
+              },
+              y: {
+                title: { display: true, text: `Cambio Tarde (%)`, color: cText, font: { family: fontMono, size: 10 } },
+                ticks: { color: cText, font: { family: fontMono, size: 10 } },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function pushStep1ToPipeline() {
+      if (!lastResults.step1) recalcStep1();
+      const r1 = lastResults.step1;
+      const winPct = Number((r1.prop * 100).toFixed(1));
+      const rr = Number((Math.abs(r1.meanUpEmp) / Math.max(0.05, Math.abs(r1.meanDownEmp))).toFixed(2));
+      const muAll = r1.sample.returns.reduce((a, b) => a + b, 0) / r1.sample.returns.length;
+      const sdAll = Math.sqrt(r1.sample.returns.reduce((a, b) => a + (b - muAll) ** 2, 0) / r1.sample.returns.length);
+
+      appState.step2.priorPct = clamp(winPct, 1, 95);
+      appState.step3.winRatePct = clamp(winPct, 10, 90);
+      appState.step3.rr = clamp(rr, 0.2, 10);
+      appState.step3.normMu = Number(clamp(muAll, -5, 10).toFixed(2));
+      appState.step3.normSigma = Number(clamp(sdAll, 0.1, 20).toFixed(2));
+
+      applyStep2StateToDom();
+      applyStep3StateToDom();
+      recalcStep2();
+      runMonteCarlo();
+      persistState();
+      showGlobalMsg(`Parámetros del Paso 1 (${winPct}% tasa base, R/R ${rr}) sincronizados hacia Pasos 2 y 3.`, 'success');
+    }
+
+    /* ======================================================================= */
+    /* PASO 2: FILTRO BAYESIANO DE ALERTAS                                     */
+    /* ======================================================================= */
+    function loadStep2Preset(key) {
+      const presets = {
+        trading: { priorPct: 30.0, sensPct: 80.0, fpPct: 20.0, confirmations: 1 },
+        spam: { priorPct: 30.0, sensPct: 80.0, fpPct: 5.0, confirmations: 1 },
+        paradox: { priorPct: 0.1, sensPct: 98.0, fpPct: 5.0, confirmations: 1 }
+      };
+      const p = presets[key];
+      if (!p) return;
+      appState.step2 = Object.assign({}, p);
+      ['trading', 'spam', 'paradox', 'from1'].forEach((id) => {
+        const el = document.getElementById(`preset-p2-${id}`);
+        if (el) el.classList.toggle('is-selected', id === key);
+      });
+      applyStep2StateToDom();
+      recalcStep2();
+      persistState();
+    }
+
+    function loadStep2FromStep1() {
+      if (!lastResults.step1) recalcStep1();
+      appState.step2.priorPct = Number(clamp(lastResults.step1.prop * 100, 1, 95).toFixed(1));
+      ['trading', 'spam', 'paradox', 'from1'].forEach((id) => {
+        const el = document.getElementById(`preset-p2-${id}`);
+        if (el) el.classList.toggle('is-selected', id === 'from1');
+      });
+      applyStep2StateToDom();
+      recalcStep2();
+      persistState();
+    }
+
+    function applyStep2StateToDom() {
+      const s = appState.step2;
+      const setPair = (prefix, val, badgeSuffix) => {
+        const sl = document.getElementById(`${prefix}-slider`);
+        const nu = document.getElementById(`${prefix}-input`);
+        const bg = document.getElementById(`${prefix}-badge`);
+        if (sl) sl.value = val;
+        if (nu) nu.value = val;
+        if (bg) bg.textContent = `${Number(val).toFixed(1)}${badgeSuffix}`;
+      };
+      setPair('p2-prior', s.priorPct, '%');
+      setPair('p2-sens', s.sensPct, '%');
+      setPair('p2-fp', s.fpPct, '%');
+      const confEl = document.getElementById('p2-confirmations');
+      if (confEl) confEl.value = String(s.confirmations);
+    }
+
+    function syncP2PriorFromSlider(val) {
+      const v = clamp(parseFloat(val), 0.1, 95);
+      const nu = document.getElementById('p2-prior-input');
+      const bg = document.getElementById('p2-prior-badge');
+      if (nu) nu.value = v;
+      if (bg) bg.textContent = `${v.toFixed(1)}%`;
+      appState.step2.priorPct = v;
+      recalcStep2();
+      persistState();
+    }
+
+    function syncP2PriorFromNumber(val) {
+      const v = clamp(parseFloat(val), 0.1, 95);
+      const sl = document.getElementById('p2-prior-slider');
+      const bg = document.getElementById('p2-prior-badge');
+      if (sl) sl.value = v;
+      if (bg) bg.textContent = `${v.toFixed(1)}%`;
+      appState.step2.priorPct = v;
+      recalcStep2();
+      persistState();
+    }
+
+    function syncP2SensFromSlider(val) {
+      const v = clamp(parseFloat(val), 5, 99.9);
+      const nu = document.getElementById('p2-sens-input');
+      const bg = document.getElementById('p2-sens-badge');
+      if (nu) nu.value = v;
+      if (bg) bg.textContent = `${v.toFixed(1)}%`;
+      appState.step2.sensPct = v;
+      recalcStep2();
+      persistState();
+    }
+
+    function syncP2SensFromNumber(val) {
+      const v = clamp(parseFloat(val), 5, 99.9);
+      const sl = document.getElementById('p2-sens-slider');
+      const bg = document.getElementById('p2-sens-badge');
+      if (sl) sl.value = v;
+      if (bg) bg.textContent = `${v.toFixed(1)}%`;
+      appState.step2.sensPct = v;
+      recalcStep2();
+      persistState();
+    }
+
+    function syncP2FpFromSlider(val) {
+      const v = clamp(parseFloat(val), 0.1, 80);
+      const nu = document.getElementById('p2-fp-input');
+      const bg = document.getElementById('p2-fp-badge');
+      if (nu) nu.value = v;
+      if (bg) bg.textContent = `${v.toFixed(1)}%`;
+      appState.step2.fpPct = v;
+      recalcStep2();
+      persistState();
+    }
+
+    function syncP2FpFromNumber(val) {
+      const v = clamp(parseFloat(val), 0.1, 80);
+      const sl = document.getElementById('p2-fp-slider');
+      const bg = document.getElementById('p2-fp-badge');
+      if (sl) sl.value = v;
+      if (bg) bg.textContent = `${v.toFixed(1)}%`;
+      appState.step2.fpPct = v;
+      recalcStep2();
+      persistState();
+    }
+
+    function computeBayesUpdate(prior, sens, fp, steps) {
+      const chain = [prior];
+      let p = prior;
+      let lastEvidence = 0;
+      for (let i = 0; i < steps; i++) {
+        const jointReal = p * sens;
+        const jointFalse = (1 - p) * fp;
+        lastEvidence = jointReal + jointFalse;
+        p = lastEvidence > 0 ? jointReal / lastEvidence : p;
+        chain.push(p);
+      }
+      return { posterior: p, chain, lastEvidence };
+    }
+
+    function recalcStep2() {
+      const confEl = document.getElementById('p2-confirmations');
+      if (confEl) {
+        appState.step2.confirmations = clamp(parseInt(confEl.value, 10) || 1, 1, 3);
+      }
+
+      const s = appState.step2;
+      const prior = s.priorPct / 100;
+      const sens = s.sensPct / 100;
+      const fp = s.fpPct / 100;
+      const k = s.confirmations;
+
+      // Paso 1 simple (para tabla 2x2 y árbol de 1 paso)
+      const jointReal1 = prior * sens;
+      const jointFalse1 = (1 - prior) * fp;
+      const ev1 = jointReal1 + jointFalse1;
+      const post1 = ev1 > 0 ? jointReal1 / ev1 : prior;
+
+      // Actualización secuencial k veces
+      const { posterior, chain } = computeBayesUpdate(prior, sens, fp, k);
+      const gainPp = (posterior - prior) * 100;
+      const fdr = 1 - posterior;
+      const lrPlus = fp > 0 ? sens / fp : 99;
+      const spec = 1 - fp;
+      const jointNegReal = prior * (1 - sens);
+      const jointNegFalse = (1 - prior) * spec;
+      const evNeg = jointNegReal + jointNegFalse;
+      const npv = evNeg > 0 ? jointNegFalse / evNeg : spec;
+
+      lastResults.step2 = {
+        prior, sens, fp, k,
+        post1, posterior, chain, gainPp, fdr, lrPlus, spec, npv, ev1, jointReal1, jointFalse1
+      };
+
+      const setEl = (id, text, cls) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        if (cls !== undefined) el.className = cls;
+      };
+
+      setEl('p2-post-val', `${(posterior * 100).toFixed(2)}%`);
+      setEl('p2-gain-val', `${gainPp >= 0 ? '+' : ''}${gainPp.toFixed(2)} pp sobre prior`, `metric-delta ${gainPp >= 0 ? 'is-positive' : 'is-error'}`);
+      setEl('p2-fdr-val', `${(fdr * 100).toFixed(2)}%`);
+      setEl('p2-fdr-note', fdr > 0.5 ? `Mayoría falsas alarmas` : `Falsos positivos contenidos`, `metric-delta ${fdr > 0.5 ? 'is-warning' : 'is-positive'}`);
+      setEl('p2-evidence-val', `${(ev1 * 100).toFixed(2)}%`);
+      setEl('p2-lr-val', `Razón verosimilitud LR+: ${lrPlus.toFixed(2)}x`);
+      setEl('p2-npv-val', `${(npv * 100).toFixed(2)}%`);
+      setEl('p2-spec-val', `Especificidad: ${(spec * 100).toFixed(1)}%`);
+
+      // Tabla 10.000 frecuencias naturales (1er paso)
+      const base = 10000;
+      const vp = Math.round(base * jointReal1);
+      const fn = Math.round(base * prior) - vp;
+      const fpos = Math.round(base * jointFalse1);
+      const vn = (base - Math.round(base * prior)) - fpos;
+      setEl('p2-tbl-vp', vp.toLocaleString('es-419'));
+      setEl('p2-tbl-fn', fn.toLocaleString('es-419'));
+      setEl('p2-tbl-fp', fpos.toLocaleString('es-419'));
+      setEl('p2-tbl-vn', vn.toLocaleString('es-419'));
+
+      setEl('p2-seq-chip', `${k} ${k === 1 ? 'confirmación activa' : 'confirmaciones activas'}`, `status-chip ${k > 1 ? '' : 'is-cyan'}`);
+
+      const vBox = document.getElementById('p2-verdict-box');
+      const vTxt = document.getElementById('p2-verdict-text');
+      if (vBox && vTxt) {
+        if (posterior < 0.5) {
+          vBox.className = `verdict-box is-warning`;
+          vTxt.textContent = `Alerta por Paradoja de Tasa Base: con un prior de ${(prior * 100).toFixed(1)}%, incluso tras ${k} señal(es), solo ${(posterior * 100).toFixed(2)}% de las alertas son reales (${(fdr * 100).toFixed(1)}% son falsos positivos). Considera elevar confirmaciones o reducir falsos positivos.`;
+        } else {
+          vBox.className = `verdict-box is-sage`;
+          vTxt.textContent = `El filtro bayesiano eleva la validez desde ${(prior * 100).toFixed(1)}% (prior) hasta ${(posterior * 100).toFixed(2)}% (posteriori), recortando los falsos positivos a ${(fdr * 100).toFixed(2)}% con razón de verosimilitud ${lrPlus.toFixed(2)}x.`;
+        }
+      }
+
+      // Pipeline card 2
+      setEl('pipe-badge-2', `${gainPp >= 0 ? '+' : ''}${gainPp.toFixed(1)} pp`, `status-chip ${posterior >= 0.5 ? '' : 'is-warning'}`);
+      setEl('pipe-val-2', `P(Real|S) = ${(posterior * 100).toFixed(1)}%`);
+      setEl('pipe-sub-2', `Prior ${(prior * 100).toFixed(1)}% → ${k} señal(es)`);
+
+      // Update Step 3 description if coupled
+      const bDesc = document.getElementById('p3-bayes-desc');
+      if (bDesc) {
+        bDesc.textContent = `Activa tasa efectiva ${(posterior * 100).toFixed(1)}% (vs. ${(appState.step3.winRatePct).toFixed(1)}% sin filtro).`;
+      }
+
+      renderStep2Tree(prior, sens, fp, jointReal1, jointFalse1, post1);
+      renderStep2Charts(prior, sens, fp, chain);
+
+      if (document.getElementById('p3-use-bayes') && document.getElementById('p3-use-bayes').checked) {
+        runMonteCarlo();
+      }
+    }
+
+    function renderStep2Tree(prior, sens, fp, jReal, jFalse, post1) {
+      const wrap = document.getElementById('p2-tree-svg-wrap');
+      if (!wrap) return;
+      const c1 = getCssToken('--primary');
+      const c2 = getCssToken('--tertiary');
+      const c4 = getCssToken('--error');
+      const cLine = getCssToken('--outline');
+      const cText = getCssToken('--on-surface');
+      const cMuted = getCssToken('--on-surface-variant');
+      const cBg = getCssToken('--surface-container');
+      const cFont = getCssToken('--font-label');
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 680 210" role="img" aria-label="Diagrama de árbol del Teorema de Bayes">
+          <!-- Ramas nivel 1 -->
+          <line x1="78" y1="105" x2="215" y2="55" stroke="${c2}" stroke-width="2" />
+          <line x1="78" y1="105" x2="215" y2="155" stroke="${c4}" stroke-width="2" />
+          <!-- Ramas nivel 2 -->
+          <line x1="335" y1="55" x2="470" y2="32" stroke="${c2}" stroke-width="2" />
+          <line x1="335" y1="55" x2="470" y2="78" stroke="${cLine}" stroke-width="1.5" stroke-dasharray="4 3" />
+          <line x1="335" y1="155" x2="470" y2="132" stroke="${c4}" stroke-width="2" />
+          <line x1="335" y1="155" x2="470" y2="178" stroke="${cLine}" stroke-width="1.5" stroke-dasharray="4 3" />
+
+          <!-- Nodo raíz -->
+          <rect x="10" y="87" width="70" height="36" rx="6" fill="${cBg}" stroke="${cLine}" />
+          <text x="45" y="109" fill="${cText}" font-family="${cFont}" font-size="11" text-anchor="middle">Universo</text>
+
+          <!-- Nivel 1 etiquetas -->
+          <text x="142" y="68" fill="${c2}" font-family="${cFont}" font-size="11" text-anchor="middle">${(prior * 100).toFixed(1)}%</text>
+          <text x="142" y="148" fill="${c4}" font-family="${cFont}" font-size="11" text-anchor="middle">${((1 - prior) * 100).toFixed(1)}%</text>
+
+          <!-- Nodos estado -->
+          <rect x="215" y="37" width="120" height="36" rx="6" fill="${cBg}" stroke="${c2}" />
+          <text x="275" y="59" fill="${cText}" font-family="${cFont}" font-size="11" text-anchor="middle">Evento Real</text>
+          <rect x="215" y="137" width="120" height="36" rx="6" fill="${cBg}" stroke="${c4}" />
+          <text x="275" y="159" fill="${cText}" font-family="${cFont}" font-size="11" text-anchor="middle">Ruptura Falsa</text>
+
+          <!-- Nivel 2 etiquetas -->
+          <text x="404" y="36" fill="${c2}" font-family="${cFont}" font-size="10.5" text-anchor="middle">Sens ${(sens * 100).toFixed(0)}%</text>
+          <text x="404" y="76" fill="${cMuted}" font-family="${cFont}" font-size="10.5" text-anchor="middle">FN ${((1 - sens) * 100).toFixed(0)}%</text>
+          <text x="404" y="136" fill="${c4}" font-family="${cFont}" font-size="10.5" text-anchor="middle">FP ${(fp * 100).toFixed(1)}%</text>
+          <text x="404" y="176" fill="${cMuted}" font-family="${cFont}" font-size="10.5" text-anchor="middle">VN ${((1 - fp) * 100).toFixed(1)}%</text>
+
+          <!-- Hojas conjuntas -->
+          <rect x="470" y="14" width="200" height="34" rx="6" fill="${cBg}" stroke="${c1}" />
+          <text x="570" y="35" fill="${c2}" font-family="${cFont}" font-size="11" text-anchor="middle">VP Conj: ${(jReal * 100).toFixed(2)}% → Post ${(post1 * 100).toFixed(1)}%</text>
+
+          <rect x="470" y="62" width="200" height="30" rx="6" fill="${cBg}" stroke="${cLine}" />
+          <text x="570" y="81" fill="${cMuted}" font-family="${cFont}" font-size="10.5" text-anchor="middle">FN Conj: ${((prior * (1 - sens)) * 100).toFixed(2)}%</text>
+
+          <rect x="470" y="116" width="200" height="34" rx="6" fill="${cBg}" stroke="${c4}" />
+          <text x="570" y="137" fill="${c4}" font-family="${cFont}" font-size="11" text-anchor="middle">FP Conj: ${(jFalse * 100).toFixed(2)}% (Falsa Alarma)</text>
+
+          <rect x="470" y="164" width="200" height="30" rx="6" fill="${cBg}" stroke="${cLine}" />
+          <text x="570" y="183" fill="${cMuted}" font-family="${cFont}" font-size="10.5" text-anchor="middle">VN Conj: ${(((1 - prior) * (1 - fp)) * 100).toFixed(2)}%</text>
+        </svg>
+      `;
+    }
+
+    function renderStep2Charts(prior, sens, fp, chain) {
+      const c1 = getCssToken('--data-1');
+      const c2 = getCssToken('--data-2');
+      const c4 = getCssToken('--data-4');
+      const cCtx = getCssToken('--data-context');
+      const cGrid = getCssToken('--outline-variant');
+      const cText = getCssToken('--on-surface-variant');
+      const fontMono = getCssToken('--font-label');
+
+      // Curva Prior vs Posteriori
+      const cCurve = document.getElementById('chart-p2-curve');
+      if (cCurve && window.Chart) {
+        const priors = [];
+        const posts = [];
+        const diag = [];
+        for (let p = 2; p <= 98; p += 4) {
+          const pr = p / 100;
+          const ev = pr * sens + (1 - pr) * fp;
+          const po = ev > 0 ? (pr * sens) / ev : pr;
+          priors.push(`${p}%`);
+          posts.push(Number((po * 100).toFixed(2)));
+          diag.push(p);
+        }
+
+        if (charts.p2Curve) charts.p2Curve.destroy();
+        charts.p2Curve = new Chart(cCurve.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: priors,
+            datasets: [
+              {
+                label: `P(Real | Alerta) (%)`,
+                data: posts,
+                borderColor: c1,
+                backgroundColor: getCssToken('--area-1-fill'),
+                fill: true,
+                borderWidth: 2,
+                tension: 0.25,
+                pointRadius: 2
+              },
+              {
+                label: `Sin filtro (Prior = Posteriori)`,
+                data: diag,
+                borderColor: cCtx,
+                borderDash: [5, 4],
+                borderWidth: 1.5,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: { labels: { color: cText, font: { family: fontMono, size: 11 } } }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: `Prior P(Real)`, color: cText, font: { family: fontMono, size: 10 } },
+                ticks: { color: cText, font: { family: fontMono, size: 10 }, maxTicksLimit: 7 },
+                grid: { display: false }
+              },
+              y: {
+                min: 0,
+                max: 100,
+                ticks: { color: cText, font: { family: fontMono, size: 10 }, callback: v => `${v}%` },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+
+      // Barras secuenciales 0 -> 3 confirmaciones
+      const cSeq = document.getElementById('chart-p2-seq');
+      if (cSeq && window.Chart) {
+        const fullChain = computeBayesUpdate(prior, sens, fp, 3).chain;
+        const valReal = fullChain.map(p => Number((p * 100).toFixed(1)));
+        const valFalse = fullChain.map(p => Number(((1 - p) * 100).toFixed(1)));
+
+        if (charts.p2Seq) charts.p2Seq.destroy();
+        charts.p2Seq = new Chart(cSeq.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: [`0 (Prior)`, `1 Señal`, `2 Señales`, `3 Señales`],
+            datasets: [
+              {
+                label: `Prob. Real (%)`,
+                data: valReal,
+                backgroundColor: c2,
+                borderRadius: 3
+              },
+              {
+                label: `Falsa Alarma (%)`,
+                data: valFalse,
+                backgroundColor: c4,
+                borderRadius: 3
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: { labels: { color: cText, font: { family: fontMono, size: 11 } } }
+            },
+            scales: {
+              x: {
+                stacked: true,
+                ticks: { color: cText, font: { family: fontMono, size: 10 } },
+                grid: { display: false }
+              },
+              y: {
+                stacked: true,
+                min: 0,
+                max: 100,
+                ticks: { color: cText, font: { family: fontMono, size: 10 }, callback: v => `${v}%` },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function pushStep2ToStep3() {
+      const chk = document.getElementById('p3-use-bayes');
+      if (chk) chk.checked = true;
+      appState.step3.useBayes = true;
+      runMonteCarlo();
+      persistState();
+      const target = document.getElementById('paso-3');
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      showGlobalMsg(`Filtro Bayesiano acoplado al motor Monte Carlo.`, 'success');
+    }
+
+    /* ======================================================================= */
+    /* PASO 3: MOTOR DE SIMULACIÓN MONTE CARLO DE ESTRÉS                       */
+    /* ======================================================================= */
+    function setMcMode(mode) {
+      appState.step3.mode = mode;
+      ['bernoulli', 'normal', 'bootstrap'].forEach((m) => {
+        const btn = document.getElementById(`preset-p3-${m}`);
+        const grp = document.getElementById(`p3-group-${m}`);
+        if (btn) btn.classList.toggle('is-selected', m === mode);
+        if (grp) grp.style.display = m === mode ? 'flex' : 'none';
+      });
+      runMonteCarlo();
+      persistState();
+    }
+
+    function applyStep3StateToDom() {
+      const s = appState.step3;
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      };
+      setVal('p3-capital', s.capital);
+      setVal('p3-risk-pct', s.riskPct);
+      setVal('p3-trades', s.trades);
+      setVal('p3-sims', s.sims);
+      setVal('p3-winrate-slider', s.winRatePct);
+      setVal('p3-winrate-input', s.winRatePct);
+      const wBadge = document.getElementById('p3-winrate-badge');
+      if (wBadge) wBadge.textContent = `${Number(s.winRatePct).toFixed(1)}%`;
+      setVal('p3-rr', s.rr);
+      setVal('p3-cost', s.costPct);
+      setVal('p3-norm-mu', s.normMu);
+      setVal('p3-norm-sigma', s.normSigma);
+      setVal('p3-boot-method', s.bootMethod);
+      setVal('p3-boot-csv', s.bootPoolText || ``);
+      setVal('p3-ruin-pct', s.ruinPct);
+      setVal('p3-hist-dd', s.histDdPct);
+      const chk = document.getElementById('p3-use-bayes');
+      if (chk) chk.checked = Boolean(s.useBayes);
+
+      ['bernoulli', 'normal', 'bootstrap'].forEach((m) => {
+        const btn = document.getElementById(`preset-p3-${m}`);
+        const grp = document.getElementById(`p3-group-${m}`);
+        if (btn) btn.classList.toggle('is-selected', m === s.mode);
+        if (grp) grp.style.display = m === s.mode ? 'flex' : 'none';
+      });
+    }
+
+    function syncP3WinFromSlider(val) {
+      const v = clamp(parseFloat(val), 10, 90);
+      const nu = document.getElementById('p3-winrate-input');
+      const bg = document.getElementById('p3-winrate-badge');
+      if (nu) nu.value = v;
+      if (bg) bg.textContent = `${v.toFixed(1)}%`;
+      appState.step3.winRatePct = v;
+      runMonteCarlo();
+      persistState();
+    }
+
+    function syncP3WinFromNumber(val) {
+      const v = clamp(parseFloat(val), 10, 90);
+      const sl = document.getElementById('p3-winrate-slider');
+      const bg = document.getElementById('p3-winrate-badge');
+      if (sl) sl.value = v;
+      if (bg) bg.textContent = `${v.toFixed(1)}%`;
+      appState.step3.winRatePct = v;
+      runMonteCarlo();
+      persistState();
+    }
+
+    function handleStep3File(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const ta = document.getElementById('p3-boot-csv');
+        if (ta) ta.value = e.target.result || ``;
+        appState.step3.bootPoolText = ta ? ta.value : ``;
+        runMonteCarlo();
+        persistState();
+        showLocalMsg('p3-boot-msg', `Archivo CSV cargado para Bootstrap.`, 'success');
+      };
+      reader.readAsText(input.files[0]);
+    }
+
+    function fillBootstrapFromStep1() {
+      if (!lastResults.step1) recalcStep1();
+      const rets = lastResults.step1.sample.returns.map(r => r.toFixed(3));
+      const ta = document.getElementById('p3-boot-csv');
+      if (ta) ta.value = rets.join(', ');
+      appState.step3.bootPoolText = ta ? ta.value : ``;
+      runMonteCarlo();
+      persistState();
+      showLocalMsg('p3-boot-msg', `Importados ${rets.length} retornos del Paso 1 al pool Bootstrap.`, 'success');
+    }
+
+    function readStep3Inputs() {
+      const getNum = (id, def, min, max) => {
+        const el = document.getElementById(id);
+        const v = el ? parseFloat(el.value) : def;
+        return clamp(Number.isFinite(v) ? v : def, min, max);
+      };
+      const s = appState.step3;
+      s.capital = getNum('p3-capital', 10000, 100, 10000000);
+      s.riskPct = getNum('p3-risk-pct', 1.5, 0.1, 25);
+      s.trades = Math.round(getNum('p3-trades', 100, 30, 500));
+      s.sims = Math.round(getNum('p3-sims', 1000, 200, 5000));
+      s.rr = getNum('p3-rr', 1.4, 0.2, 10);
+      s.costPct = getNum('p3-cost', 0.05, 0, 5);
+      s.normMu = getNum('p3-norm-mu', 0.35, -5, 10);
+      s.normSigma = getNum('p3-norm-sigma', 1.80, 0.1, 20);
+      s.ruinPct = getNum('p3-ruin-pct', 30, 5, 95);
+      s.histDdPct = getNum('p3-hist-dd', 10, 0.5, 90);
+      const bm = document.getElementById('p3-boot-method');
+      if (bm) s.bootMethod = bm.value;
+      const bcsv = document.getElementById('p3-boot-csv');
+      if (bcsv) s.bootPoolText = bcsv.value;
+      const chk = document.getElementById('p3-use-bayes');
+      if (chk) s.useBayes = chk.checked;
+    }
+
+    function parseBootstrapPool() {
+      const raw = (appState.step3.bootPoolText || ``).trim();
+      if (raw) {
+        const nums = raw.split(/[\s,;]+/).map(x => parseFloat(x.replace(',', '.'))).filter(Number.isFinite);
+        if (nums.length >= 10) {
+          clearLocalMsg('p3-boot-msg');
+          return nums;
+        }
+        showLocalMsg('p3-boot-msg', `Se detectaron menos de 10 valores válidos; usando serie del Paso 1.`, 'error');
+      }
+      if (!lastResults.step1) recalcStep1();
+      return lastResults.step1.sample.returns;
+    }
+
+    function runMonteCarlo(advanceSeed) {
+      readStep3Inputs();
+      if (advanceSeed) {
+        appState.step3.seed = (appState.step3.seed + 7919) % 1000000;
+      }
+
+      const s = appState.step3;
+      const rng = mulberry32(s.seed);
+      const M = s.sims;
+      const N = s.trades;
+      const cap0 = s.capital;
+      const ruinFloor = cap0 * (1 - s.ruinPct / 100);
+      const bayesPost = lastResults.step2 ? lastResults.step2.posterior : (s.winRatePct / 100);
+
+      // Tasa efectiva si el filtro bayesiano está activado
+      const pWinEffective = s.useBayes
+        ? clamp(bayesPost, 0.05, 0.95)
+        : clamp(s.winRatePct / 100, 0.05, 0.95);
+
+      const pool = s.mode === 'bootstrap' ? parseBootstrapPool() : null;
+      const sampleCount = 20;
+
+      // Almacenar valores por paso t para percentiles P5/P50/P95
+      const stepBuckets = Array.from({ length: N + 1 }, () => new Float64Array(M));
+      const finalEquities = new Float64Array(M);
+      const maxDrawdowns = new Float64Array(M);
+      const samplePaths = [];
+      const simRows = [];
+      let ruinedCount = 0;
+
+      for (let m = 0; m < M; m++) {
+        let eq = cap0;
+        let peak = cap0;
+        let maxDd = 0;
+        let ruined = false;
+        let wins = 0;
+        let shuffledPool = null;
+
+        if (s.mode === 'bootstrap' && s.bootMethod === 'shuffle') {
+          shuffledPool = pool.slice();
+          for (let i = shuffledPool.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            const tmp = shuffledPool[i];
+            shuffledPool[i] = shuffledPool[j];
+            shuffledPool[j] = tmp;
+          }
+        }
+
+        const recordPath = m < sampleCount ? [cap0] : null;
+        stepBuckets[0][m] = cap0;
+
+        for (let t = 1; t <= N; t++) {
+          let retFraction = 0;
+
+          if (s.mode === 'bernoulli') {
+            const isWin = rng() <= pWinEffective;
+            if (isWin) wins++;
+            const riskFrac = s.riskPct / 100;
+            const costFrac = s.costPct / 100;
+            retFraction = isWin ? (riskFrac * s.rr - costFrac) : (-riskFrac - costFrac);
+          } else if (s.mode === 'normal') {
+            const bayesShift = s.useBayes ? ((bayesPost - 0.5) * 0.4) : 0;
+            const mu = (s.normMu + bayesShift) / 100;
+            const sig = s.normSigma / 100;
+            retFraction = mu + randNormal(rng) * sig - (s.costPct / 100);
+            if (retFraction > 0) wins++;
+          } else {
+            // Bootstrap / Shuffle
+            let rawPct;
+            if (s.bootMethod === 'shuffle' && shuffledPool) {
+              rawPct = shuffledPool[(t - 1) % shuffledPool.length];
+            } else {
+              rawPct = pool[Math.floor(rng() * pool.length)];
+            }
+            // Si el filtro bayesiano está activo, filtra una fracción de trades perdedores falsos
+            if (s.useBayes && rawPct < 0 && rng() < Math.max(0, bayesPost - 0.5) * 0.5) {
+              rawPct = Math.abs(rawPct) * 0.5;
+            }
+            retFraction = (rawPct / 100) * (s.riskPct / 1.5) - (s.costPct / 100);
+            if (retFraction > 0) wins++;
+          }
+
+          eq = Math.max(0, eq * (1 + retFraction));
+          if (eq > peak) peak = eq;
+          const dd = peak > 0 ? (peak - eq) / peak : 1;
+          if (dd > maxDd) maxDd = dd;
+          if (eq <= ruinFloor) ruined = true;
+
+          stepBuckets[t][m] = eq;
+          if (recordPath) recordPath.push(eq);
+        }
+
+        if (ruined) ruinedCount++;
+        finalEquities[m] = eq;
+        maxDrawdowns[m] = maxDd * 100;
+        if (recordPath) samplePaths.push(recordPath);
+        simRows.push({
+          sim: m + 1,
+          finalEquity: Number(eq.toFixed(2)),
+          returnPct: Number((((eq - cap0) / cap0) * 100).toFixed(2)),
+          maxDdPct: Number((maxDd * 100).toFixed(2)),
+          wins,
+          ruined
+        });
+      }
+
+      // Calcular curvas P5, P50, P95
+      const p5Curve = [];
+      const p50Curve = [];
+      const p95Curve = [];
+      for (let t = 0; t <= N; t++) {
+        const sortedT = Array.from(stepBuckets[t]).sort((a, b) => a - b);
+        p5Curve.push(percentile(sortedT, 0.05));
+        p50Curve.push(percentile(sortedT, 0.50));
+        p95Curve.push(percentile(sortedT, 0.95));
+      }
+
+      const sortedFinal = Array.from(finalEquities).sort((a, b) => a - b);
+      const sortedDd = Array.from(maxDrawdowns).sort((a, b) => a - b);
+
+      const finalP5 = percentile(sortedFinal, 0.05);
+      const finalP50 = percentile(sortedFinal, 0.50);
+      const finalP95 = percentile(sortedFinal, 0.95);
+      const meanFinal = sortedFinal.reduce((a, b) => a + b, 0) / M;
+      const sdFinal = Math.sqrt(sortedFinal.reduce((a, b) => a + (b - meanFinal) ** 2, 0) / M);
+      const icHalf = 1.96 * sdFinal / Math.sqrt(M);
+
+      const dd50 = percentile(sortedDd, 0.50);
+      const dd95 = percentile(sortedDd, 0.95);
+      const ddRatio = dd95 / Math.max(0.1, s.histDdPct);
+      const ruinProb = (ruinedCount / M) * 100;
+      const recCapitalFactor = dd95 * 2.5;
+
+      const retP5 = finalP5 - cap0;
+      const retP95 = finalP95 - cap0;
+      const isOverfit = ddRatio >= 2.0 || retP5 < -cap0 * 0.15;
+
+      lastResults.step3 = {
+        M, N, cap0, pWinEffective, finalP5, finalP50, finalP95,
+        meanFinal, icLo: meanFinal - icHalf, icHi: meanFinal + icHalf,
+        dd50, dd95, ddRatio, ruinProb, recCapitalFactor, isOverfit,
+        p5Curve, p50Curve, p95Curve, samplePaths, sortedDd, sortedFinal, simRows
+      };
+
+      const setEl = (id, text, cls) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        if (cls !== undefined) el.className = cls;
+      };
+
+      setEl('p3-dd95-val', `${dd95.toFixed(1)}%`);
+      setEl(
+        'p3-dd-robust',
+        `Ratio DD95/Hist: ${ddRatio.toFixed(2)}x (${ddRatio < 2 ? 'Robusto < 2.0' : 'Sobreajustado ≥ 2.0'})`,
+        `metric-delta ${ddRatio < 2 ? 'is-positive' : 'is-error'}`
+      );
+
+      setEl('p3-ruin-val', `${ruinProb.toFixed(1)}%`);
+      setEl(
+        'p3-ruin-note',
+        `${ruinedCount} de ${M} rutas bajo -${s.ruinPct}%`,
+        `metric-delta ${ruinProb <= 5 ? 'is-positive' : (ruinProb <= 15 ? 'is-warning' : 'is-error')}`
+      );
+
+      setEl('p3-p50-val', formatCurrency(finalP50));
+      setEl(
+        'p3-ic-mean',
+        `IC95% media: [${formatCurrency(meanFinal - icHalf)}, ${formatCurrency(meanFinal + icHalf)}]`,
+        `metric-delta ${finalP50 >= cap0 ? 'is-positive' : 'is-error'}`
+      );
+
+      setEl('p3-band-val', `${formatSignedCurrency(retP5)} / ${formatSignedCurrency(retP95)}`);
+      setEl('p3-capital-rec', `Colchón sug. (2.5×DD95): ${Math.min(100, recCapitalFactor).toFixed(0)}% del capital`);
+
+      const modeLabel = s.mode === 'bernoulli'
+        ? `Bernoulli (p=${(pWinEffective * 100).toFixed(1)}%)`
+        : (s.mode === 'normal' ? `Normal (μ=${s.normMu}%, σ=${s.normSigma}%)` : `Bootstrap (${s.bootMethod})`);
+      setEl('p3-mc-subtitle', `${modeLabel} · ${M.toLocaleString('es-419')} simulaciones × ${N} ops · ${s.useBayes ? 'Con Filtro Bayes' : 'Sin Filtro Bayes'}`);
+
+      setEl(
+        'p3-overfit-chip',
+        isOverfit ? `Alerta de fragilidad / overfitting` : `Estrategia robusta (DD95/Hist < 2x)`,
+        `status-chip ${isOverfit ? 'is-error' : ''}`
+      );
+
+      setEl('p3-excel-bern', `=SI(ALEATORIO()<=${pWinEffective.toFixed(3)}; ${(s.riskPct * s.rr - s.costPct).toFixed(2)}%; -${(s.riskPct + s.costPct).toFixed(2)}%)`);
+      setEl('p3-excel-norm', `=INV.NORM.N(ALEATORIO(); ${(s.normMu / 100).toFixed(4)}; ${(s.normSigma / 100).toFixed(4)})`);
+
+      // Pipeline card 3
+      setEl('pipe-badge-3', `${M.toLocaleString('es-419')} rutas`, `status-chip ${isOverfit ? 'is-warning' : ''}`);
+      setEl('pipe-val-3', `DD95: ${dd95.toFixed(1)}%`);
+      setEl('pipe-sub-3', `Ruina: ${ruinProb.toFixed(1)}% · P50: ${formatSignedCurrency(finalP50 - cap0)}`);
+
+      renderStep3Charts(lastResults.step3);
+      if (advanceSeed) persistState();
+    }
+
+    function renderStep3Charts(res) {
+      const c1 = getCssToken('--data-1');
+      const c2 = getCssToken('--data-2');
+      const c3 = getCssToken('--data-3');
+      const c4 = getCssToken('--data-4');
+      const cCtx = getCssToken('--data-context');
+      const cGrid = getCssToken('--outline-variant');
+      const cText = getCssToken('--on-surface-variant');
+      const fontMono = getCssToken('--font-label');
+
+      // 1. Fan Chart Trayectorias de Equidad
+      const cEq = document.getElementById('chart-p3-equity');
+      if (cEq && window.Chart) {
+        const labels = Array.from({ length: res.N + 1 }, (_, i) => i);
+        const datasets = [];
+
+        // 15 trayectorias de fondo discretas
+        res.samplePaths.slice(0, 15).forEach((path, idx) => {
+          datasets.push({
+            label: idx === 0 ? `Trayectorias muestrales` : `_path_${idx}`,
+            data: path,
+            borderColor: cCtx,
+            borderWidth: 1,
+            pointRadius: 0,
+            tension: 0.15
+          });
+        });
+
+        datasets.push({
+          label: `Percentil 95 (Optimista)`,
+          data: res.p95Curve,
+          borderColor: c2,
+          borderWidth: 2,
+          borderDash: [4, 3],
+          pointRadius: 0,
+          tension: 0.2
+        });
+
+        datasets.push({
+          label: `Percentil 50 (Mediana)`,
+          data: res.p50Curve,
+          borderColor: c1,
+          backgroundColor: getCssToken('--area-1-fill'),
+          fill: false,
+          borderWidth: 3,
+          pointRadius: 0,
+          tension: 0.2
+        });
+
+        datasets.push({
+          label: `Percentil 5 (Estrés)`,
+          data: res.p5Curve,
+          borderColor: c4,
+          borderWidth: 2.2,
+          pointRadius: 0,
+          tension: 0.2
+        });
+
+        if (charts.p3Equity) charts.p3Equity.destroy();
+        charts.p3Equity = new Chart(cEq.getContext('2d'), {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: {
+                labels: {
+                  color: cText,
+                  font: { family: fontMono, size: 11 },
+                  filter: (item) => !item.text.startsWith('_path_')
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (item) => `${item.dataset.label}: ${formatCurrency(item.raw)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: `Número de operación`, color: cText, font: { family: fontMono, size: 10 } },
+                ticks: { color: cText, font: { family: fontMono, size: 10 }, maxTicksLimit: 10 },
+                grid: { display: false }
+              },
+              y: {
+                ticks: { color: cText, font: { family: fontMono, size: 10 }, callback: v => formatCurrency(v) },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Histograma Drawdown Máximo
+      const cDd = document.getElementById('chart-p3-dd');
+      if (cDd && window.Chart) {
+        const minD = res.sortedDd[0] || 0;
+        const maxD = Math.max(minD + 1, res.sortedDd[res.sortedDd.length - 1]);
+        const bins = 15;
+        const step = (maxD - minD) / bins;
+        const counts = new Array(bins).fill(0);
+        const labels = [];
+        const colors = [];
+
+        for (let b = 0; b < bins; b++) {
+          const edge = minD + (b + 0.5) * step;
+          labels.push(`${edge.toFixed(1)}%`);
+          colors.push(edge >= res.dd95 ? c4 : (edge >= res.dd50 ? c3 : c1));
+        }
+
+        res.sortedDd.forEach((d) => {
+          let idx = Math.floor((d - minD) / step);
+          if (idx >= bins) idx = bins - 1;
+          if (idx < 0) idx = 0;
+          counts[idx]++;
+        });
+
+        if (charts.p3Dd) charts.p3Dd.destroy();
+        charts.p3Dd = new Chart(cDd.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `Simulaciones`,
+              data: counts,
+              backgroundColor: colors,
+              borderRadius: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: {
+                ticks: { color: cText, font: { family: fontMono, size: 10 }, maxTicksLimit: 7 },
+                grid: { display: false }
+              },
+              y: {
+                ticks: { color: cText, font: { family: fontMono, size: 10 } },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+
+      // 3. Histograma Equidad Final
+      const cFin = document.getElementById('chart-p3-final');
+      if (cFin && window.Chart) {
+        const minF = res.sortedFinal[0] || 0;
+        const maxF = Math.max(minF + 10, res.sortedFinal[res.sortedFinal.length - 1]);
+        const bins = 15;
+        const step = (maxF - minF) / bins;
+        const counts = new Array(bins).fill(0);
+        const labels = [];
+        const colors = [];
+
+        for (let b = 0; b < bins; b++) {
+          const edge = minF + (b + 0.5) * step;
+          labels.push(formatCurrency(edge));
+          colors.push(edge >= res.cap0 ? c2 : c4);
+        }
+
+        res.sortedFinal.forEach((f) => {
+          let idx = Math.floor((f - minF) / step);
+          if (idx >= bins) idx = bins - 1;
+          if (idx < 0) idx = 0;
+          counts[idx]++;
+        });
+
+        if (charts.p3Final) charts.p3Final.destroy();
+        charts.p3Final = new Chart(cFin.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `Simulaciones`,
+              data: counts,
+              backgroundColor: colors,
+              borderRadius: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: {
+                ticks: { color: cText, font: { family: fontMono, size: 10 }, maxTicksLimit: 6 },
+                grid: { display: false }
+              },
+              y: {
+                ticks: { color: cText, font: { family: fontMono, size: 10 } },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function syncAllSteps(notify) {
+      pushStep1ToPipeline();
+      if (notify) {
+        showGlobalMsg(`Tubería de 3 pasos sincronizada completamente.`, 'success');
+      }
+    }
+
+    /* ======================================================================= */
+    /* EXPORTACIONES (CSV / JSON / PDF)                                        */
+    /* ======================================================================= */
+    function downloadContent(content, contentType, filename) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content,
+          contentType,
+          encoding: 'UTF-8',
+          filename
+        });
+        return;
+      }
+      const blob = new Blob([content], { type: `${contentType};charset=utf-8;` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSuiteCSV() {
+      if (!lastResults.step1 || !lastResults.step2 || !lastResults.step3) recalcAll();
+      const r1 = lastResults.step1;
+      const r2 = lastResults.step2;
+      const r3 = lastResults.step3;
+
+      const lines = [
+        `# SUITE UNIFICADA QUANT - REPORTE COMPLETO`,
+        `Seccion,Metrica,Valor`,
+        `Paso 1 - Sesgos,Activo,"${appState.step1.assetName}"`,
+        `Paso 1 - Sesgos,Proporcion UP,${(r1.prop * 100).toFixed(2)}%`,
+        `Paso 1 - Sesgos,P-valor Binomial,${r1.pBinom.toFixed(5)}`,
+        `Paso 1 - Sesgos,IC95 Inferior,${(r1.icLo * 100).toFixed(2)}%`,
+        `Paso 1 - Sesgos,IC95 Superior,${(r1.icHi * 100).toFixed(2)}%`,
+        `Paso 1 - Sesgos,Skewness,${r1.skewness.toFixed(4)}`,
+        `Paso 1 - Sesgos,Pearson r,${r1.pearsonR.toFixed(4)}`,
+        `Paso 2 - Bayes,Prior,${(r2.prior * 100).toFixed(2)}%`,
+        `Paso 2 - Bayes,Sensibilidad,${(r2.sens * 100).toFixed(2)}%`,
+        `Paso 2 - Bayes,Falsos Positivos,${(r2.fp * 100).toFixed(2)}%`,
+        `Paso 2 - Bayes,Posteriori P(Real|Alerta),${(r2.posterior * 100).toFixed(2)}%`,
+        `Paso 3 - Monte Carlo,Trayectorias,${r3.M}`,
+        `Paso 3 - Monte Carlo,DD95%,${r3.dd95.toFixed(2)}%`,
+        `Paso 3 - Monte Carlo,Riesgo de Ruina,${r3.ruinProb.toFixed(2)}%`,
+        `Paso 3 - Monte Carlo,Equidad Mediana P50,${r3.finalP50.toFixed(2)}`,
+        ``,
+        `Trayectoria,Equidad_Final_USD,Retorno_Pct,Drawdown_Maximo_Pct,Operaciones_Ganadoras,Ruina`
+      ];
+
+      r3.simRows.forEach((row) => {
+        lines.push(`${row.sim},${row.finalEquity},${row.returnPct},${row.maxDdPct},${row.wins},${row.ruined ? 'SI' : 'NO'}`);
+      });
+
+      downloadContent(lines.join('\n'), 'text/csv', 'suite_quant_resultados.csv');
+      showGlobalMsg(`Archivo CSV con ${r3.simRows.length} trayectorias descargado.`, 'success');
+    }
+
+    function exportSuiteJSON() {
+      if (!lastResults.step1 || !lastResults.step2 || !lastResults.step3) recalcAll();
+      const payload = {
+        generado: new Date().toISOString(),
+        parametros: appState,
+        resultados: {
+          paso1_sesgos: {
+            proporcion_up: Number(lastResults.step1.prop.toFixed(4)),
+            p_valor_binomial: Number(lastResults.step1.pBinom.toFixed(5)),
+            ic95: [Number(lastResults.step1.icLo.toFixed(4)), Number(lastResults.step1.icHi.toFixed(4))],
+            skewness: Number(lastResults.step1.skewness.toFixed(4)),
+            ratio_extremismo: Number(lastResults.step1.ratioExt.toFixed(4)),
+            pearson_r: Number(lastResults.step1.pearsonR.toFixed(4)),
+            pearson_p: Number(lastResults.step1.pearsonP.toFixed(5))
+          },
+          paso2_bayes: {
+            prior: lastResults.step2.prior,
+            sensibilidad: lastResults.step2.sens,
+            falsos_positivos: lastResults.step2.fp,
+            confirmaciones: lastResults.step2.k,
+            posteriori: Number(lastResults.step2.posterior.toFixed(5)),
+            tasa_falsa_alarma: Number(lastResults.step2.fdr.toFixed(5)),
+            razon_verosimilitud_lr: Number(lastResults.step2.lrPlus.toFixed(4))
+          },
+          paso3_montecarlo: {
+            simulaciones: lastResults.step3.M,
+            operaciones: lastResults.step3.N,
+            dd95_pct: Number(lastResults.step3.dd95.toFixed(2)),
+            dd50_pct: Number(lastResults.step3.dd50.toFixed(2)),
+            ratio_robustez: Number(lastResults.step3.ddRatio.toFixed(3)),
+            riesgo_ruina_pct: Number(lastResults.step3.ruinProb.toFixed(2)),
+            equidad_p5: Number(lastResults.step3.finalP5.toFixed(2)),
+            equidad_p50: Number(lastResults.step3.finalP50.toFixed(2)),
+            equidad_p95: Number(lastResults.step3.finalP95.toFixed(2)),
+            ic95_media: [Number(lastResults.step3.icLo.toFixed(2)), Number(lastResults.step3.icHi.toFixed(2))],
+            trayectorias: lastResults.step3.simRows
+          }
+        }
+      };
+
+      downloadContent(JSON.stringify(payload, null, 2), 'text/plain', 'suite_quant_analisis.json');
+      showGlobalMsg(`Archivo JSON completo exportado.`, 'success');
+    }
+
+    function exportSuitePDF() {
+      // Intenta impresión nativa a PDF y además prepara un resumen ejecutivo en texto si el visor bloquea window.print()
+      try {
+        window.print();
+        showGlobalMsg(`Diálogo de impresión / Guardar como PDF abierto.`, 'success');
+      } catch (e) {
+        const r1 = lastResults.step1;
+        const r2 = lastResults.step2;
+        const r3 = lastResults.step3;
+        const report = [
+          `SUITE UNIFICADA QUANT — INFORME EJECUTIVO`,
+          `========================================`,
+          `1. DIAGNÓSTICO ESTADÍSTICO (${appState.step1.assetName})`,
+          `   - Tasa UP: ${(r1.prop * 100).toFixed(1)}% | p-valor binomial: ${r1.pBinom.toFixed(4)}`,
+          `   - IC95%: [${(r1.icLo * 100).toFixed(1)}%, ${(r1.icHi * 100).toFixed(1)}%]`,
+          `   - Skewness: ${r1.skewness.toFixed(2)} | Ratio extremismo: ${r1.ratioExt.toFixed(2)}x | Pearson r: ${r1.pearsonR.toFixed(3)}`,
+          ``,
+          `2. FILTRO BAYESIANO (${r2.k} confirmación/es)`,
+          `   - Prior: ${(r2.prior * 100).toFixed(1)}% -> Posteriori P(Real|Alerta): ${(r2.posterior * 100).toFixed(2)}%`,
+          `   - Tasa falsa alarma residual: ${(r2.fdr * 100).toFixed(2)}%`,
+          ``,
+          `3. SIMULACIÓN MONTE CARLO (${r3.M} trayectorias x ${r3.N} ops)`,
+          `   - DD95%: ${r3.dd95.toFixed(1)}% | Ratio DD95/Hist: ${r3.ddRatio.toFixed(2)}x`,
+          `   - Riesgo de Ruina: ${r3.ruinProb.toFixed(1)}% | Equidad P50: ${formatCurrency(r3.finalP50)}`
+        ].join('\n');
+        downloadContent(report, 'text/plain', 'suite_quant_resumen_pdf.txt');
+        showGlobalMsg(`Resumen ejecutivo descargado (impresión bloqueada en este visor).`, 'success');
+      }
+    }
+
+    function applyStateToDom() {
+      applyStep1StateToDom();
+      applyStep2StateToDom();
+      applyStep3StateToDom();
+    }
+
+    function recalcAll() {
+      recalcStep1();
+      recalcStep2();
+      runMonteCarlo();
+    }
+
+    /* ======================================================================= */
+    /* INICIALIZACIÓN                                                          */
+    /* ======================================================================= */
+    document.addEventListener('DOMContentLoaded', async function() {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.step1 && saved.step2 && saved.step3) {
+            appState = saved;
+          }
+        }
+      } catch (err) {
+        // Usar valores por defecto
+      }
+
+      applyStateToDom();
+      recalcAll();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+          window.notebookAppApi.notifyAppReady();
+        }
+      } catch (err) {
+        // Ignorar
+      }
+    });
+  </script>
+</body>
+</html>

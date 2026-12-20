@@ -1,0 +1,3451 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <title>Simulador Interactivo de Monte Carlo y Riesgo en Trading</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: deep oceanic slate steps */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --sage-border: color-mix(in srgb, var(--tertiary) 35%, transparent);
+      --cyan-border: color-mix(in srgb, var(--primary) 40%, transparent);
+      --amber-border: color-mix(in srgb, var(--data-3) 40%, transparent);
+      --error-border: color-mix(in srgb, var(--error) 40%, transparent);
+      --traj-muted: color-mix(in srgb, var(--data-1) 24%, transparent);
+      --traj-dim: color-mix(in srgb, var(--data-context) 32%, transparent);
+      --band-fill: color-mix(in srgb, var(--primary) 10%, transparent);
+
+      /* Shared tokens */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem);
+      --subhead-size: clamp(1.025rem, 0.96rem + 0.25vw, 1.15rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Print overrides reference */
+      --print-bg: #ffffff;
+      --print-surface: #f4f7f8;
+      --print-ink: #0f1c20;
+      --print-muted: #485e66;
+      --print-border: #cfdde2;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: static !important;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * {
+      min-width: 0;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+
+    .app-title {
+      font-size: var(--display-size);
+      line-height: 1.1;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      line-height: 1.18;
+    }
+
+    .panel-title {
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 72ch;
+    }
+
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .mono-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header & Toolbar */
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+    }
+
+    .presets-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+      border-color: var(--primary);
+    }
+
+    .btn-compact {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      font-size: 0.8125rem;
+      font-family: var(--font-label);
+    }
+
+    .btn-pill {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded-full);
+      font-size: 0.8125rem;
+      background: var(--surface-container);
+      border: var(--hairline);
+      color: var(--on-surface-variant);
+    }
+
+    .btn-pill:hover:not(:disabled) {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+
+    .btn-pill.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .panel-compact {
+      padding: var(--space-md);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    /* Main 2-column workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .results-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    /* Inputs & Sliders */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .control-label-text {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .input-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 96px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      min-height: 40px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    select {
+      padding-right: var(--space-lg);
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: 0 0 0 2px var(--cyan-tint);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+    }
+
+    .helper-text {
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+
+    .input-row-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    /* Segmented controls */
+    .segmented {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      border: 0;
+      border-radius: calc(var(--rounded) - 2px);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0 var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .seg-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+
+    .seg-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: inset 0 0 0 1px var(--cyan-border);
+    }
+
+    /* Status chips */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid var(--sage-border);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+
+    .status-chip.is-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: var(--cyan-border);
+    }
+
+    .status-chip.is-amber {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border-color: var(--amber-border);
+    }
+
+    .status-chip.is-error {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: var(--error-border);
+    }
+
+    /* KPI Metrics Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-card {
+      container-type: inline-size;
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    @container (max-width: 210px) {
+      .kpi-card {
+        padding: var(--space-sm);
+      }
+      .kpi-card .metric-value {
+        font-size: 1.35rem;
+      }
+    }
+
+    .metric-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+
+    .metric-value.is-positive { color: var(--tertiary); }
+    .metric-value.is-warning { color: var(--warning); }
+    .metric-value.is-error { color: var(--error); }
+    .metric-value.is-primary { color: var(--primary); }
+
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Chart containers */
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 380px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+    }
+
+    .chart-box-hist {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+    }
+
+    .chart-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .chart-legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      margin-top: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .swatch-cyan { background: var(--data-1); }
+    .swatch-sage { background: var(--data-2); }
+    .swatch-amber { background: var(--data-3); }
+    .swatch-coral { background: var(--data-4); }
+    .swatch-error { background: var(--error); }
+
+    /* Trajectory Inspector */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .mini-stat {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+    }
+
+    .mini-stat-val {
+      font-family: var(--font-label);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    /* Tables */
+    .table-scroll {
+      max-height: 320px;
+      overflow-y: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      z-index: 1;
+    }
+
+    thead th.num,
+    tbody td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody td {
+      padding: var(--space-xs) var(--space-md);
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-container-low);
+    }
+
+    /* Bayes Contingency 2x2 */
+    .bayes-result-box {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+      margin: var(--space-md) 0;
+    }
+
+    .contingency-table {
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      background: var(--background);
+      margin-top: var(--space-sm);
+    }
+
+    .contingency-table th,
+    .contingency-table td {
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.78rem;
+    }
+
+    /* Multinomial buckets */
+    .bucket-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) 74px 74px;
+      gap: var(--space-xs);
+      align-items: center;
+      margin-bottom: var(--space-xs);
+    }
+
+    .bucket-row input {
+      min-height: 34px;
+      font-size: 0.8rem;
+      padding: 2px 6px;
+    }
+
+    /* Upload dropzone */
+    .csv-drop {
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      padding: var(--space-md);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .csv-drop:hover,
+    .csv-drop.is-dragover {
+      border-color: var(--primary);
+      background: var(--cyan-tint);
+    }
+
+    /* Lower analytical sections */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    /* Sensitivity Matrix */
+    .matrix-scroll {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      text-align: center;
+      padding: var(--space-sm);
+      border-bottom: var(--hairline);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .matrix-table th.row-head {
+      text-align: left;
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+
+    .matrix-cell {
+      cursor: pointer;
+      border-radius: 4px;
+      transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .matrix-cell:hover {
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .matrix-cell.is-current {
+      box-shadow: inset 0 0 0 2px var(--primary);
+      font-weight: 700;
+    }
+
+    .cell-safe {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+    }
+
+    .cell-caution {
+      background: var(--cyan-tint);
+      color: var(--primary);
+    }
+
+    .cell-warn {
+      background: var(--amber-tint);
+      color: var(--warning);
+    }
+
+    .cell-danger {
+      background: var(--error-tint);
+      color: var(--error);
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Inline status banner */
+    .inline-notice {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.85rem;
+      border: var(--hairline);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+    }
+
+    .inline-notice.is-success {
+      background: var(--sage-tint);
+      border-color: var(--sage-border);
+      color: var(--tertiary);
+    }
+
+    .inline-notice.is-error {
+      background: var(--error-tint);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+
+    .inline-notice.is-info {
+      background: var(--cyan-tint);
+      border-color: var(--cyan-border);
+      color: var(--on-primary-container);
+    }
+
+    /* Checkbox label inline */
+    .check-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    .check-inline input {
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+    }
+
+    .hidden-block {
+      display: none !important;
+    }
+
+    .footer-note {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .analytics-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .bayes-result-box {
+        grid-template-columns: 1fr;
+      }
+      .input-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print / PDF Report Styling */
+    @media print {
+      :root {
+        color-scheme: light;
+        --background: var(--print-bg);
+        --surface-container-low: var(--print-surface);
+        --surface-container: var(--print-surface);
+        --surface-container-high: var(--print-surface);
+        --on-surface: var(--print-ink);
+        --on-surface-variant: var(--print-muted);
+        --outline-variant: var(--print-border);
+        --panel-gradient: var(--print-bg);
+      }
+      body {
+        background: var(--print-bg);
+        color: var(--print-ink);
+      }
+      .no-print {
+        display: none !important;
+      }
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .panel, .kpi-card {
+        break-inside: avoid;
+        border: 1px solid var(--print-border);
+      }
+      .table-scroll {
+        max-height: none;
+        overflow: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- HEADER -->
+    <header class="top-header">
+      <div>
+        <h1 class="app-title">Simulador Interactivo de Monte Carlo y Riesgo en Trading</h1>
+        <p class="subtitle">
+          Modelado estocástico de trayectorias de capital, evaluación cuantitativa del riesgo de ruina, filtrado condicional mediante Teorema de Bayes, análisis de sensibilidad y muestreo por distribuciones múltiples.
+        </p>
+      </div>
+      <div class="header-actions no-print">
+        <button type="button" class="btn btn-primary" id="btn-resimulate" onclick="runNewSeedSimulation()">
+          <i data-lucide="shuffle" aria-hidden="true" width="16" height="16"></i>
+          Nueva Simulación
+        </button>
+        <button type="button" class="btn" onclick="exportFullCSV()">
+          <i data-lucide="file-spreadsheet" aria-hidden="true" width="16" height="16"></i>
+          Exportar CSV
+        </button>
+        <button type="button" class="btn" onclick="exportMetricsJSON()">
+          <i data-lucide="file-code" aria-hidden="true" width="16" height="16"></i>
+          Exportar JSON
+        </button>
+        <button type="button" class="btn" onclick="triggerPDFReport()">
+          <i data-lucide="printer" aria-hidden="true" width="16" height="16"></i>
+          Reporte PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- PRESETS & INLINE STATUS -->
+    <section class="presets-bar no-print" aria-label="Escenarios preconfigurados y estado">
+      <div class="presets-group">
+        <span class="data-label">Escenarios base:</span>
+        <button type="button" class="btn btn-pill" onclick="applyPreset('conservador')">Conservador (1% · 55% WR · 2:1)</button>
+        <button type="button" class="btn btn-pill" onclick="applyPreset('tendencia')">Tendencia (1.5% · 40% WR · 3:1)</button>
+        <button type="button" class="btn btn-pill" onclick="applyPreset('scalping')">Scalping (2.5% · 62% WR · 1.2:1)</button>
+        <button type="button" class="btn btn-pill" onclick="applyPreset('agresivo')">Sobreapalancado (10% · 45% WR · 1.5:1)</button>
+      </div>
+      <div class="presets-group">
+        <span class="data-label" id="seed-readout">Semilla #4821</span>
+        <button type="button" class="btn btn-compact" id="btn-reset-all" onclick="handleResetDefaults(this)">Restaurar valores</button>
+      </div>
+    </section>
+
+    <div id="global-notice" class="inline-notice hidden-block" role="status" aria-live="polite"></div>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace-grid">
+      <!-- LEFT COLUMN: INPUTS, DISTRIBUTIONS & BAYES -->
+      <aside class="controls-column" aria-label="Configuración del modelo">
+        <!-- 1. PARAMETROS PRINCIPALES -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Parámetros del Modelo</h2>
+            <span class="status-chip is-cyan" id="sizing-badge">Compuesto</span>
+          </div>
+
+          <!-- Capital Inicial -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label-text" for="num-capital">Capital Inicial ($)</label>
+              <span class="data-label">$50 – $100,000</span>
+            </div>
+            <div class="input-pair">
+              <input type="range" id="range-capital" min="50" max="100000" step="50" value="10000" oninput="syncCapitalFromSlider(this.value)" aria-label="Deslizador de capital inicial">
+              <input type="number" id="num-capital" min="50" max="100000" step="50" value="10000" oninput="syncCapitalFromNumber(this.value)">
+            </div>
+          </div>
+
+          <!-- Riesgo por Trade -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label-text" for="num-risk">Riesgo por Trade (%)</label>
+              <span class="data-label" id="risk-dollar-hint">$100 / op</span>
+            </div>
+            <div class="input-pair">
+              <input type="range" id="range-risk" min="0.5" max="30" step="0.5" value="1.5" oninput="syncRiskFromSlider(this.value)" aria-label="Deslizador de riesgo por trade">
+              <input type="number" id="num-risk" min="0.5" max="30" step="0.5" value="1.5" oninput="syncRiskFromNumber(this.value)">
+            </div>
+          </div>
+
+          <!-- Winrate -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label-text" for="num-winrate">Winrate / Tasa de Acierto (%)</label>
+              <span class="status-chip is-amber hidden-block" id="bayes-override-chip">Filtro Bayes activo</span>
+            </div>
+            <div class="input-pair">
+              <input type="range" id="range-winrate" min="10" max="90" step="0.5" value="50" oninput="syncWinrateFromSlider(this.value)" aria-label="Deslizador de winrate">
+              <input type="number" id="num-winrate" min="10" max="90" step="0.5" value="50" oninput="syncWinrateFromNumber(this.value)">
+            </div>
+            <span class="helper-text" id="effective-wr-note">Winrate efectivo usado: 50.0%</span>
+          </div>
+
+          <!-- Ratio Riesgo/Beneficio -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label-text" for="num-rr">Ratio Riesgo / Beneficio (RR)</label>
+              <span class="data-label" id="expectancy-hint">E = +0.50R</span>
+            </div>
+            <div class="input-pair">
+              <input type="range" id="range-rr" min="0.5" max="5" step="0.1" value="2.0" oninput="syncRRFromSlider(this.value)" aria-label="Deslizador de ratio riesgo beneficio">
+              <input type="number" id="num-rr" min="0.5" max="5" step="0.1" value="2.0" oninput="syncRRFromNumber(this.value)">
+            </div>
+          </div>
+
+          <!-- Limite de Ruina Configurable -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label-text" for="num-ruin">Límite de Ruina Configurable ($)</label>
+              <span class="data-label" id="ruin-pct-hint">50.0% del capital</span>
+            </div>
+            <div class="input-pair">
+              <input type="range" id="range-ruin" min="0" max="95000" step="50" value="5000" oninput="syncRuinFromSlider(this.value)" aria-label="Deslizador de límite de ruina">
+              <input type="number" id="num-ruin" min="0" max="99999" step="50" value="5000" oninput="syncRuinFromNumber(this.value)">
+            </div>
+          </div>
+
+          <!-- Trades, Simulaciones y Sizing -->
+          <div class="input-row-2" style="margin-top: var(--space-md);">
+            <div class="control-group" style="margin-bottom:0;">
+              <label class="control-label-text" for="num-trades">Trades / Trayectoria</label>
+              <input type="number" id="num-trades" min="20" max="500" step="10" value="100" onchange="onModelParamChange()">
+            </div>
+            <div class="control-group" style="margin-bottom:0;">
+              <label class="control-label-text" for="sel-sims">Total Simulaciones</label>
+              <select id="sel-sims" onchange="onModelParamChange()">
+                <option value="500">500</option>
+                <option value="1000" selected>1,000</option>
+                <option value="2500">2,500</option>
+                <option value="5000">5,000</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-top: var(--space-md);">
+            <span class="control-label-text">Gestión de Tamaño de Posición</span>
+            <div class="segmented" role="group" aria-label="Modo de tamaño de posición">
+              <button type="button" class="seg-btn is-active" id="btn-size-compound" onclick="setSizingMode('compound')">Compuesto (% saldo)</button>
+              <button type="button" class="seg-btn" id="btn-size-fixed" onclick="setSizingMode('fixed')">Fijo (% inicial)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. SELECTOR DE DISTRIBUCIONES ALTERNATIVAS -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Distribución de Retornos</h2>
+            <span class="status-chip" id="dist-active-chip">Bernoulli</span>
+          </div>
+
+          <div class="segmented" role="tablist" aria-label="Selector de distribución estadística">
+            <button type="button" class="seg-btn is-active" id="tab-dist-bernoulli" onclick="setDistribution('bernoulli')">Bernoulli</button>
+            <button type="button" class="seg-btn" id="tab-dist-multinomial" onclick="setDistribution('multinomial')">Binomial/Multi</button>
+            <button type="button" class="seg-btn" id="tab-dist-normal" onclick="setDistribution('normal')">Normal</button>
+            <button type="button" class="seg-btn" id="tab-dist-bootstrap" onclick="setDistribution('bootstrap')">Bootstrap</button>
+          </div>
+
+          <!-- Bernoulli info -->
+          <div id="dist-panel-bernoulli" class="well" style="margin-top: var(--space-md);">
+            <div class="data-label">Modelo Discreto Binario</div>
+            <p class="helper-text" style="margin: var(--space-xs) 0 0;">
+              Cada operación sigue un ensayo de Bernoulli independiente con probabilidad <em>p</em> = Winrate efectivo de ganar <strong>+RR × Riesgo%</strong> y probabilidad <em>1 − p</em> de perder <strong>−Riesgo%</strong>.
+            </p>
+            <div class="mono-num" style="margin-top: var(--space-sm); font-size: 0.8rem; color: var(--primary);" id="bernoulli-moments">
+              E[X] = +0.50R · σ = 1.50R
+            </div>
+          </div>
+
+          <!-- Binomial / Multinomial panel -->
+          <div id="dist-panel-multinomial" class="well hidden-block" style="margin-top: var(--space-md);">
+            <div class="control-label-row" style="margin-bottom: var(--space-xs);">
+              <span class="data-label">Tabla Multinomial (Múltiplos R)</span>
+              <span class="mono-num" id="multi-prob-sum" style="font-size: 0.75rem; color: var(--tertiary);">Σ = 100%</span>
+            </div>
+            <div class="bucket-row">
+              <span class="data-label">Escenario</span>
+              <span class="data-label">Prob %</span>
+              <span class="data-label">Mult R</span>
+            </div>
+            <div id="multinomial-buckets"></div>
+            <div style="display:flex; gap: var(--space-xs); margin-top: var(--space-sm); flex-wrap: wrap;">
+              <button type="button" class="btn btn-compact" onclick="normalizeMultinomialProbs()">Normalizar a 100%</button>
+              <button type="button" class="btn btn-compact" onclick="syncMultinomialFromWR()">Alinear con WR/RR</button>
+            </div>
+            <div class="helper-text" id="binomial-summary" style="margin-top: var(--space-xs);">
+              Binomial acumulada (trades ganadores): E[K] = 50.0, σ = 5.00
+            </div>
+          </div>
+
+          <!-- Normal Continua panel -->
+          <div id="dist-panel-normal" class="well hidden-block" style="margin-top: var(--space-md);">
+            <div class="data-label">Distribución Normal N(μ, σ)</div>
+            <p class="helper-text" style="margin: var(--space-xs) 0 var(--space-sm);">
+              Muestreo continuo mediante transformada de Box-Muller equivalente a <code>INV.NORM.N(ALEATORIO(); μ; σ)</code>.
+            </p>
+            <div class="input-row-2">
+              <div class="control-group" style="margin-bottom:0;">
+                <label class="control-label-text" for="num-norm-mu">Media μ (% / op)</label>
+                <input type="number" id="num-norm-mu" min="-20" max="20" step="0.05" value="0.65" onchange="onModelParamChange()">
+              </div>
+              <div class="control-group" style="margin-bottom:0;">
+                <label class="control-label-text" for="num-norm-sigma">Desv. Est. σ (%)</label>
+                <input type="number" id="num-norm-sigma" min="0.1" max="35" step="0.1" value="1.50" onchange="onModelParamChange()">
+              </div>
+            </div>
+            <button type="button" class="btn btn-compact" style="margin-top: var(--space-sm); width: 100%;" onclick="deriveNormalFromWR()">
+              Derivar μ y σ desde WR, Riesgo y RR actuales
+            </button>
+          </div>
+
+          <!-- Bootstrap CSV panel -->
+          <div id="dist-panel-bootstrap" class="well hidden-block" style="margin-top: var(--space-md);">
+            <div class="control-label-row" style="margin-bottom: var(--space-xs);">
+              <span class="data-label">Bootstrap con Retornos Reales</span>
+              <span class="status-chip is-cyan" id="bootstrap-count-chip">100 ops</span>
+            </div>
+            <div class="control-group" style="margin-bottom: var(--space-sm);">
+              <label class="control-label-text" for="sel-csv-unit">Formato de valores en el CSV</label>
+              <select id="sel-csv-unit" onchange="reparseBootstrapText()">
+                <option value="pct" selected>Porcentaje por trade (ej. 2.0, -1.0)</option>
+                <option value="usd">PnL en dólares $ (relativo al capital inicial)</option>
+              </select>
+            </div>
+            <label class="csv-drop" id="csv-dropzone" for="csv-file-input" style="display:block;">
+              <input type="file" id="csv-file-input" accept=".csv,.txt" style="display:none;" onchange="handleCSVUpload(this)">
+              <div style="font-weight: 600; font-size: 0.85rem; color: var(--primary);">Cargar archivo CSV local</div>
+              <div class="helper-text">Haz clic para seleccionar o arrastra un .csv con retornos históricos</div>
+            </label>
+            <div style="display:flex; gap: var(--space-xs); margin-top: var(--space-sm); flex-wrap: wrap;">
+              <button type="button" class="btn btn-compact" onclick="loadSampleBootstrapCSV()">Cargar ejemplo (100 ops)</button>
+              <button type="button" class="btn btn-compact" onclick="downloadBootstrapTemplate()">Plantilla CSV</button>
+            </div>
+            <div id="bootstrap-status" class="helper-text" style="margin-top: var(--space-xs);">
+              Muestra activa: 100 retornos históricos (Media: +0.65%, σ: 1.50%).
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. FILTRO BAYESIANO / PROBABILIDAD CONDICIONAL -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Filtro Bayesiano de Señales</h2>
+            <span class="status-chip is-cyan" id="bayes-posterior-badge">P(T|S) = 63.2%</span>
+          </div>
+          <p class="helper-text" style="margin-top: 0; margin-bottom: var(--space-md);">
+            Actualiza la probabilidad real de tendencia válida <em>P(T|S)</em> tras recibir señal del indicador, filtrando falsos positivos antes de simular.
+          </p>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label-text" for="num-bayes-prior">A Priori P(Tendencia Real) %</label>
+              <span class="mono-num" style="font-size: 0.78rem; color: var(--on-surface-variant);" id="lbl-bayes-prior">30%</span>
+            </div>
+            <div class="input-pair">
+              <input type="range" id="range-bayes-prior" min="5" max="90" step="1" value="30" oninput="syncBayesPriorSlider(this.value)" aria-label="Probabilidad a priori">
+              <input type="number" id="num-bayes-prior" min="1" max="99" step="1" value="30" oninput="syncBayesPriorNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label-text" for="num-bayes-sens">Sensibilidad P(Señal | Tendencia) %</label>
+              <span class="mono-num" style="font-size: 0.78rem; color: var(--on-surface-variant);" id="lbl-bayes-sens">80%</span>
+            </div>
+            <div class="input-pair">
+              <input type="range" id="range-bayes-sens" min="10" max="99" step="1" value="80" oninput="syncBayesSensSlider(this.value)" aria-label="Sensibilidad de señal">
+              <input type="number" id="num-bayes-sens" min="1" max="99" step="1" value="80" oninput="syncBayesSensNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label-text" for="num-bayes-fp">Falsos Positivos P(Señal | Falsa) %</label>
+              <span class="mono-num" style="font-size: 0.78rem; color: var(--on-surface-variant);" id="lbl-bayes-fp">20%</span>
+            </div>
+            <div class="input-pair">
+              <input type="range" id="range-bayes-fp" min="1" max="80" step="1" value="20" oninput="syncBayesFPSlider(this.value)" aria-label="Tasa de falsos positivos">
+              <input type="number" id="num-bayes-fp" min="1" max="99" step="1" value="20" oninput="syncBayesFPNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="bayes-result-box">
+            <div class="mini-stat">
+              <div class="data-label">A Posteriori P(T | S)</div>
+              <div class="mini-stat-val" style="color: var(--primary);" id="bayes-posterior-val">63.16%</div>
+              <div class="helper-text" id="bayes-delta-val">+33.16 pp vs. a priori</div>
+            </div>
+            <div class="mini-stat">
+              <div class="data-label">Evidencia P(Señal)</div>
+              <div class="mini-stat-val" id="bayes-evidence-val">38.00%</div>
+              <div class="helper-text">Señales totales emitidas</div>
+            </div>
+          </div>
+
+          <label class="toggle-row" for="chk-apply-bayes">
+            <div>
+              <div style="font-size: 0.85rem; font-weight: 600;">Aplicar P(T|S) como Winrate</div>
+              <div class="helper-text">Conecta el filtro bayesiano directo al motor Monte Carlo</div>
+            </div>
+            <input type="checkbox" id="chk-apply-bayes" onchange="toggleBayesFilter(this.checked)">
+          </label>
+
+          <!-- 2x2 Contingency Matrix (Natural frequencies over 1,000 signals) -->
+          <div class="contingency-table">
+            <table aria-label="Tabla de contingencia bayesiana sobre 1,000 señales">
+              <thead>
+                <tr>
+                  <th>Base 1,000 eventos</th>
+                  <th class="num">Señal (+)</th>
+                  <th class="num">Sin Señal (−)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tendencia Real</td>
+                  <td class="num" style="color: var(--tertiary);" id="bayes-tp">240</td>
+                  <td class="num" id="bayes-fn">60</td>
+                </tr>
+                <tr>
+                  <td>Falsa Ruptura</td>
+                  <td class="num" style="color: var(--error);" id="bayes-fp">140</td>
+                  <td class="num" id="bayes-tn">560</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </aside>
+
+      <!-- RIGHT COLUMN: KPIs, TRAJECTORY CHART & INSPECTOR -->
+      <div class="results-column">
+        <!-- HEADLINE KPI TILES -->
+        <section class="kpi-grid" aria-label="Indicadores principales de riesgo y rendimiento">
+          <article class="kpi-card">
+            <div class="data-label">Riesgo de Ruina</div>
+            <div class="metric-value" id="kpi-ruin-pct">0.0%</div>
+            <div class="metric-delta" id="kpi-ruin-detail">0 de 1,000 escenarios bajo $5,000</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="data-label">Prob. Doblar Cuenta (2×)</div>
+            <div class="metric-value is-positive" id="kpi-double-pct">0.0%</div>
+            <div class="metric-delta" id="kpi-double-detail">Saldo final ≥ $20,000</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="data-label">Saldo Final Mediano (P50)</div>
+            <div class="metric-value is-primary" id="kpi-median-bal">$0</div>
+            <div class="metric-delta" id="kpi-median-delta">Banda P5–P95: $0 – $0</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="data-label">Drawdown Máx. (DD95)</div>
+            <div class="metric-value is-warning" id="kpi-dd95">0.0%</div>
+            <div class="metric-delta" id="kpi-dd-detail">DD medio: 0.0% · 95% confianza</div>
+          </article>
+        </section>
+
+        <!-- TRAJECTORY CHART PANEL -->
+        <section class="panel" aria-label="Gráfico de trayectorias Monte Carlo">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">Trayectorias de Capital Simuladas</h2>
+              <p class="helper-text" style="margin: 2px 0 0;">
+                Haz clic en cualquier línea del gráfico para resaltarla e inspeccionar su desglose operación por operación.
+              </p>
+            </div>
+            <div class="header-actions no-print">
+              <span class="data-label">Mostrar:</span>
+              <div class="segmented" style="width: 210px;" role="group" aria-label="Cantidad de trayectorias visibles">
+                <button type="button" class="seg-btn" id="btn-show-10" onclick="setVisibleCount(10)">10</button>
+                <button type="button" class="seg-btn is-active" id="btn-show-25" onclick="setVisibleCount(25)">25</button>
+                <button type="button" class="seg-btn" id="btn-show-50" onclick="setVisibleCount(50)">50</button>
+                <button type="button" class="seg-btn" id="btn-show-100" onclick="setVisibleCount(100)">100</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-toolbar no-print">
+            <div style="display:flex; flex-wrap:wrap; gap: var(--space-md);">
+              <label class="check-inline">
+                <input type="checkbox" id="chk-show-median" checked onchange="renderTrajectoryChart()">
+                Mediana P50 y Banda P5–P95
+              </label>
+              <label class="check-inline">
+                <input type="checkbox" id="chk-show-thresholds" checked onchange="renderTrajectoryChart()">
+                Líneas de Ruina y Meta 2×
+              </label>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap: var(--space-xs);">
+              <button type="button" class="btn btn-compact" onclick="selectExtremeTrajectory('worst')">Peor ruta</button>
+              <button type="button" class="btn btn-compact" onclick="selectExtremeTrajectory('median')">Ruta mediana</button>
+              <button type="button" class="btn btn-compact" onclick="selectExtremeTrajectory('best')">Mejor ruta</button>
+              <button type="button" class="btn btn-compact" id="btn-clear-selection" onclick="clearTrajectorySelection()" disabled>Limpiar</button>
+            </div>
+          </div>
+
+          <div class="chart-box" style="min-height: 380px;">
+            <canvas id="trajectory-canvas" aria-label="Gráfico interactivo de curvas de capital Monte Carlo"></canvas>
+          </div>
+
+          <div class="chart-legend-strip">
+            <span class="legend-item"><span class="legend-swatch swatch-cyan"></span>Trayectorias simuladas</span>
+            <span class="legend-item"><span class="legend-swatch swatch-sage"></span>Mediana P50 / Meta 2×</span>
+            <span class="legend-item"><span class="legend-swatch swatch-amber"></span>Trayectoria seleccionada</span>
+            <span class="legend-item"><span class="legend-swatch swatch-error"></span>Límite de Ruina</span>
+          </div>
+        </section>
+
+        <!-- TRAJECTORY TRADE-BY-TRADE INSPECTOR -->
+        <section class="panel" id="inspector-panel" aria-label="Desglose detallado trade a trade">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title" id="inspector-title">Inspector de Trayectoria (Trade a Trade)</h2>
+              <p class="helper-text" id="inspector-subtitle" style="margin: 2px 0 0;">
+                Selecciona una línea en el gráfico o usa los accesos rápidos para ver cada operación individual.
+              </p>
+            </div>
+            <div class="header-actions">
+              <span class="status-chip is-amber hidden-block" id="inspector-status-chip">Ruta #1</span>
+            </div>
+          </div>
+
+          <div id="inspector-empty" class="well">
+            <span class="helper-text">Ninguna trayectoria seleccionada aún. Haz clic directamente sobre cualquier curva del gráfico superior o pulsa <strong>Ruta mediana</strong>, <strong>Peor ruta</strong> o <strong>Mejor ruta</strong>.</span>
+          </div>
+
+          <div id="inspector-content" class="hidden-block">
+            <div class="inspector-grid">
+              <div class="mini-stat">
+                <div class="data-label">Saldo Final</div>
+                <div class="mini-stat-val" id="insp-final-bal">$0</div>
+              </div>
+              <div class="mini-stat">
+                <div class="data-label">Retorno Total</div>
+                <div class="mini-stat-val" id="insp-return-pct">0.0%</div>
+              </div>
+              <div class="mini-stat">
+                <div class="data-label">Drawdown Máx.</div>
+                <div class="mini-stat-val" style="color: var(--warning);" id="insp-max-dd">0.0%</div>
+              </div>
+              <div class="mini-stat">
+                <div class="data-label">Winrate Real</div>
+                <div class="mini-stat-val" id="insp-winrate">0.0%</div>
+              </div>
+              <div class="mini-stat">
+                <div class="data-label">Peor Racha (Loss)</div>
+                <div class="mini-stat-val" style="color: var(--error);" id="insp-loss-streak">0</div>
+              </div>
+              <div class="mini-stat">
+                <div class="data-label">Estado</div>
+                <div class="mini-stat-val" id="insp-state-text">—</div>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table aria-label="Registro trade a trade de la trayectoria seleccionada">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Resultado</th>
+                    <th class="num">Retorno %</th>
+                    <th class="num">PnL ($)</th>
+                    <th class="num">Saldo ($)</th>
+                    <th class="num">Drawdown %</th>
+                  </tr>
+                </thead>
+                <tbody id="inspector-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- LOWER ANALYTICS SECTION: DESCRIPTIVE STATS + HISTOGRAM -->
+    <section class="analytics-grid" aria-label="Estadística descriptiva e histograma de resultados">
+      <!-- DESCRIPTIVE STATISTICS -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">Estadística Descriptiva Completa</h2>
+            <p class="helper-text" style="margin: 2px 0 0;">Resumen paramétrico y no paramétrico sobre los saldos finales simulados.</p>
+          </div>
+          <span class="status-chip is-cyan" id="stats-n-badge">N = 1,000</span>
+        </div>
+
+        <div class="table-scroll" style="max-height: none;">
+          <table aria-label="Tabla de estadística descriptiva de saldos finales">
+            <thead>
+              <tr>
+                <th>Métrica Estadística</th>
+                <th class="num">Valor</th>
+                <th>Interpretación</th>
+              </tr>
+            </thead>
+            <tbody id="descriptive-stats-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- HISTOGRAM OF FINAL BALANCES -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">Histograma de Distribución de Saldos Finales</h2>
+            <p class="helper-text" style="margin: 2px 0 0;">Frecuencia de escenarios por intervalo de capital al cierre del horizonte.</p>
+          </div>
+        </div>
+
+        <div class="chart-box-hist" style="min-height: 310px;">
+          <canvas id="histogram-canvas" aria-label="Histograma de distribución de saldos finales"></canvas>
+        </div>
+
+        <div class="chart-legend-strip">
+          <span class="legend-item"><span class="legend-swatch swatch-error"></span>Zona de Ruina (≤ límite)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-cyan"></span>Zona Intermedia</span>
+          <span class="legend-item"><span class="legend-swatch swatch-sage"></span>Meta 2× Alcanzada</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- SENSITIVITY ANALYSIS MATRIX -->
+    <section class="panel" aria-label="Matriz de análisis de sensibilidad">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Matriz de Análisis de Sensibilidad: Winrate vs. Ratio Riesgo/Beneficio (RR)</h2>
+          <p class="helper-text" style="margin: 2px 0 0;">
+            Impacto dinámico en la probabilidad de ruina, probabilidad de doblar cuenta y esperanza matemática manteniendo tu capital, riesgo por trade y límite de ruina actuales. Haz clic en cualquier celda para cargar esa combinación.
+          </p>
+        </div>
+        <div class="segmented no-print" style="width: 320px;" role="group" aria-label="Métrica de matriz de sensibilidad">
+          <button type="button" class="seg-btn is-active" id="btn-mat-ruin" onclick="setMatrixMetric('ruin')">Riesgo Ruina %</button>
+          <button type="button" class="seg-btn" id="btn-mat-double" onclick="setMatrixMetric('double')">Prob. 2× %</button>
+          <button type="button" class="seg-btn" id="btn-mat-ev" onclick="setMatrixMetric('ev')">Esperanza (R)</button>
+        </div>
+      </div>
+
+      <div class="matrix-scroll">
+        <table class="matrix-table" id="sensitivity-matrix-table" aria-label="Matriz cruzada Winrate versus Ratio Riesgo Beneficio"></table>
+      </div>
+    </section>
+
+    <!-- METHODOLOGY & SOURCES FOOTER -->
+    <footer class="footer-note">
+      <div>
+        <strong>Metodología cuantitativa:</strong> Simulación Monte Carlo con generador determinista reproducible (Mulberry32), muestreo discreto Bernoulli/Multinomial, continuo Normal (transformada Box-Muller) y remuestreo Bootstrap sin supuestos paramétricos. Filtrado de señales mediante Teorema de Bayes y evaluación de riesgo basada en <em>DD95</em>, varianza, desviación estándar y coeficiente de variación.
+      </div>
+      <div>
+        Uso educativo y de gestión cuantitativa de riesgo. Los resultados simulados no constituyen asesoramiento financiero.
+      </div>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. STATE & CONSTANTS
+    // =========================================================================
+    const DEFAULT_MULTINOMIAL = [
+      { label: `Gran Ganancia`, prob: 15, multR: 3.0 },
+      { label: `Ganancia Base`, prob: 35, multR: 1.5 },
+      { label: `Break-even`, prob: 10, multR: 0.0 },
+      { label: `Pérdida Stop`, prob: 32, multR: -1.0 },
+      { label: `Deslizamiento`, prob: 8, multR: -1.3 }
+    ];
+
+    const DEFAULT_BOOTSTRAP_CSV = [
+      2.0, -1.0, 2.0, 2.0, -1.0, -1.0, 2.0, 2.0, -1.0, 2.0,
+      -1.0, 2.0, 2.0, -1.0, 2.0, -1.0, -1.0, 2.0, 2.0, 2.0,
+      -1.0, 2.0, -1.0, -1.0, 2.0, 2.0, -1.0, 2.0, 2.0, -1.0,
+      2.0, -1.0, 2.0, -1.0, 2.0, 2.0, -1.0, -1.0, 2.0, -1.0,
+      2.0, 2.0, -1.0, 2.0, -1.0, 2.0, 2.0, -1.0, -1.0, 2.0,
+      2.0, -1.0, 2.0, 2.0, -1.0, -1.0, 2.0, -1.0, 2.0, 2.0,
+      -1.0, 2.0, -1.0, 2.0, 2.0, -1.0, 2.0, -1.0, -1.0, 2.0,
+      2.0, -1.0, -1.0, 2.0, 2.0, -1.0, 2.0, 2.0, -1.0, 2.0,
+      -1.0, 2.0, 2.0, -1.0, -1.0, 2.0, 2.0, -1.0, 2.0, -1.0,
+      2.0, 2.0, -1.0, 2.0, -1.0, 2.0, -1.0, 2.0, 2.0, -1.0
+    ];
+
+    const MATRIX_WINRATES = [25, 35, 45, 50, 55, 65, 75];
+    const MATRIX_RRS = [1.0, 1.5, 2.0, 2.5, 3.0, 4.0];
+
+    let appState = {
+      capital: 10000,
+      riskPct: 1.5,
+      winrate: 50,
+      rr: 2.0,
+      ruinLimit: 5000,
+      tradesPerPath: 100,
+      numSims: 1000,
+      sizingMode: 'compound',
+      distribution: 'bernoulli',
+      multinomial: JSON.parse(JSON.stringify(DEFAULT_MULTINOMIAL)),
+      normalMu: 0.65,
+      normalSigma: 1.50,
+      bootstrapUnit: 'pct',
+      bootstrapData: DEFAULT_BOOTSTRAP_CSV.slice(),
+      bayesPrior: 30,
+      bayesSens: 80,
+      bayesFP: 20,
+      applyBayes: false,
+      visibleCount: 25,
+      showMedian: true,
+      showThresholds: true,
+      matrixMetric: 'ruin',
+      selectedTrajectoryIdx: null,
+      seed: 4821
+    };
+
+    let simResults = null;
+    let trajectoryChart = null;
+    let histogramChart = null;
+    let matrixTimer = null;
+    let saveTimer = null;
+
+    // =========================================================================
+    // 2. THEME TOKEN READER & FORMATTERS
+    // =========================================================================
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtCurrency(val) {
+      const n = Number(val);
+      if (!isFinite(n)) return `$0`;
+      const abs = Math.abs(n);
+      const decimals = abs < 100 ? 2 : 0;
+      const formatted = abs.toLocaleString(`es-MX`, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return (n < 0 ? `-$` : `$`) + formatted;
+    }
+
+    function fmtPct(val, decimals) {
+      const d = typeof decimals === `number` ? decimals : 1;
+      const n = Number(val);
+      if (!isFinite(n)) return `0.0%`;
+      return n.toFixed(d) + `%`;
+    }
+
+    function showNotice(msg, type) {
+      const box = document.getElementById(`global-notice`);
+      if (!box) return;
+      box.className = `inline-notice` + (type ? ` is-` + type : ``);
+      box.textContent = msg;
+      box.classList.remove(`hidden-block`);
+    }
+
+    function hideNotice() {
+      const box = document.getElementById(`global-notice`);
+      if (box) box.classList.add(`hidden-block`);
+    }
+
+    // =========================================================================
+    // 3. DETERMINISTIC PRNG & MATH HELPERS
+    // =========================================================================
+    function createRNG(seed) {
+      let a = (seed >>> 0) || 1;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function clamp(val, min, max) {
+      const n = Number(val);
+      if (!isFinite(n)) return min;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function quantile(sortedArr, q) {
+      if (!sortedArr.length) return 0;
+      const pos = (sortedArr.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      if (sortedArr[base + 1] !== undefined) {
+        return sortedArr[base] + rest * (sortedArr[base + 1] - sortedArr[base]);
+      }
+      return sortedArr[base];
+    }
+
+    // =========================================================================
+    // 4. BAYESIAN FILTER
+    // =========================================================================
+    function computeBayes() {
+      const pT = clamp(appState.bayesPrior, 1, 99) / 100;
+      const pST = clamp(appState.bayesSens, 1, 99) / 100;
+      const pSF = clamp(appState.bayesFP, 1, 99) / 100;
+      const pNotT = 1 - pT;
+      const pSignal = pST * pT + pSF * pNotT;
+      const posterior = pSignal > 0 ? (pST * pT) / pSignal : pT;
+      return {
+        prior: pT,
+        sens: pST,
+        fp: pSF,
+        evidence: pSignal,
+        posterior: posterior,
+        deltaPP: (posterior - pT) * 100,
+        tpCount: Math.round(1000 * pT * pST),
+        fnCount: Math.round(1000 * pT * (1 - pST)),
+        fpCount: Math.round(1000 * pNotT * pSF),
+        tnCount: Math.round(1000 * pNotT * (1 - pSF))
+      };
+    }
+
+    function updateBayesUI() {
+      const b = computeBayes();
+      const postPct = (b.posterior * 100).toFixed(2) + `%`;
+      const postShort = (b.posterior * 100).toFixed(1) + `%`;
+      const badge = document.getElementById(`bayes-posterior-badge`);
+      if (badge) badge.textContent = `P(T|S) = ` + postShort;
+      const postEl = document.getElementById(`bayes-posterior-val`);
+      if (postEl) postEl.textContent = postPct;
+      const deltaEl = document.getElementById(`bayes-delta-val`);
+      if (deltaEl) {
+        const sign = b.deltaPP >= 0 ? `+` : ``;
+        deltaEl.textContent = sign + b.deltaPP.toFixed(2) + ` pp vs. a priori`;
+      }
+      const evEl = document.getElementById(`bayes-evidence-val`);
+      if (evEl) evEl.textContent = (b.evidence * 100).toFixed(2) + `%`;
+
+      const lblP = document.getElementById(`lbl-bayes-prior`);
+      if (lblP) lblP.textContent = appState.bayesPrior + `%`;
+      const lblS = document.getElementById(`lbl-bayes-sens`);
+      if (lblS) lblS.textContent = appState.bayesSens + `%`;
+      const lblF = document.getElementById(`lbl-bayes-fp`);
+      if (lblF) lblF.textContent = appState.bayesFP + `%`;
+
+      const tp = document.getElementById(`bayes-tp`);
+      const fn = document.getElementById(`bayes-fn`);
+      const fp = document.getElementById(`bayes-fp`);
+      const tn = document.getElementById(`bayes-tn`);
+      if (tp) tp.textContent = b.tpCount;
+      if (fn) fn.textContent = b.fnCount;
+      if (fp) fp.textContent = b.fpCount;
+      if (tn) tn.textContent = b.tnCount;
+    }
+
+    function getEffectiveWinrate() {
+      if (appState.applyBayes) {
+        const b = computeBayes();
+        return clamp(b.posterior * 100, 1, 99);
+      }
+      return clamp(appState.winrate, 10, 90);
+    }
+
+    // =========================================================================
+    // 5. DISTRIBUTION SAMPLING & MONTE CARLO ENGINE
+    // =========================================================================
+    function buildMultinomialCDF() {
+      const buckets = appState.multinomial;
+      let total = 0;
+      for (let i = 0; i < buckets.length; i++) {
+        total += Math.max(0, Number(buckets[i].prob) || 0);
+      }
+      if (total <= 0) total = 1;
+      const cdf = [];
+      let acc = 0;
+      for (let i = 0; i < buckets.length; i++) {
+        acc += Math.max(0, Number(buckets[i].prob) || 0) / total;
+        cdf.push({
+          cumProb: acc,
+          multR: Number(buckets[i].multR) || 0,
+          label: buckets[i].label
+        });
+      }
+      return cdf;
+    }
+
+    function runMonteCarloSimulation() {
+      const cap0 = clamp(appState.capital, 50, 100000);
+      const riskFrac = clamp(appState.riskPct, 0.5, 30) / 100;
+      const effWR = getEffectiveWinrate() / 100;
+      const rr = clamp(appState.rr, 0.5, 5.0);
+      const ruinLimit = clamp(appState.ruinLimit, 0, cap0 * 10);
+      const trades = clamp(Math.round(appState.tradesPerPath), 20, 500);
+      const numSims = clamp(Math.round(appState.numSims), 100, 5000);
+      const compound = appState.sizingMode === `compound`;
+      const dist = appState.distribution;
+      const rng = createRNG(appState.seed);
+
+      const multiCDF = dist === `multinomial` ? buildMultinomialCDF() : null;
+      const normMu = Number(appState.normalMu) / 100;
+      const normSigma = Math.max(0.0001, Number(appState.normalSigma) / 100);
+      const bootPool = appState.bootstrapData.length ? appState.bootstrapData : DEFAULT_BOOTSTRAP_CSV;
+      const bootIsUSD = appState.bootstrapUnit === `usd`;
+
+      const sampleCount = Math.min(100, numSims);
+      const sampleTrajectories = [];
+      const finalBalances = new Float64Array(numSims);
+      const maxDrawdowns = new Float64Array(numSims);
+      const pathByStep = [];
+      for (let t = 0; t <= trades; t++) {
+        pathByStep.push(new Float64Array(numSims));
+      }
+
+      let ruinTouchedCount = 0;
+      let ruinEndCount = 0;
+      let doubleEndCount = 0;
+      let doubleTouchedCount = 0;
+
+      for (let s = 0; s < numSims; s++) {
+        let eq = cap0;
+        let peak = cap0;
+        let maxDD = 0;
+        let ruined = eq <= ruinLimit;
+        let reached2x = eq >= cap0 * 2;
+        let curLossStreak = 0;
+        let maxLossStreak = 0;
+        let wins = 0;
+
+        const recordDetail = s < sampleCount;
+        const balances = recordDetail ? [eq] : null;
+        const tradeLogs = recordDetail ? [] : null;
+        pathByStep[0][s] = eq;
+
+        for (let t = 1; t <= trades; t++) {
+          let retFrac = 0;
+          let outcomeLabel = `Operación`;
+
+          if (dist === `bernoulli`) {
+            if (rng() < effWR) {
+              retFrac = riskFrac * rr;
+              outcomeLabel = `Ganancia (+` + rr.toFixed(1) + `R)`;
+            } else {
+              retFrac = -riskFrac;
+              outcomeLabel = `Pérdida (−1R)`;
+            }
+          } else if (dist === `multinomial`) {
+            const u = rng();
+            let chosen = multiCDF[multiCDF.length - 1];
+            for (let k = 0; k < multiCDF.length; k++) {
+              if (u <= multiCDF[k].cumProb) {
+                chosen = multiCDF[k];
+                break;
+              }
+            }
+            retFrac = riskFrac * chosen.multR;
+            outcomeLabel = chosen.label + ` (` + (chosen.multR >= 0 ? `+` : ``) + chosen.multR.toFixed(1) + `R)`;
+          } else if (dist === `normal`) {
+            const u1 = Math.max(1e-9, rng());
+            const u2 = rng();
+            const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            retFrac = Math.max(-0.99, normMu + normSigma * z);
+            outcomeLabel = retFrac >= 0 ? `Positiva (Normal)` : `Negativa (Normal)`;
+          } else {
+            const idx = Math.floor(rng() * bootPool.length);
+            const rawVal = bootPool[idx];
+            if (bootIsUSD) {
+              retFrac = rawVal / cap0;
+            } else {
+              retFrac = rawVal / 100;
+            }
+            retFrac = Math.max(-0.99, retFrac);
+            outcomeLabel = retFrac >= 0 ? `Ganancia (CSV)` : `Pérdida (CSV)`;
+          }
+
+          let pnl = 0;
+          if (eq > 0) {
+            pnl = compound ? eq * retFrac : cap0 * retFrac;
+            eq = Math.max(0, eq + pnl);
+          }
+
+          if (retFrac > 0) {
+            wins++;
+            curLossStreak = 0;
+          } else if (retFrac < 0) {
+            curLossStreak++;
+            if (curLossStreak > maxLossStreak) maxLossStreak = curLossStreak;
+          }
+
+          if (eq > peak) peak = eq;
+          const dd = peak > 0 ? (peak - eq) / peak : 0;
+          if (dd > maxDD) maxDD = dd;
+          if (eq <= ruinLimit) ruined = true;
+          if (eq >= cap0 * 2) reached2x = true;
+
+          pathByStep[t][s] = eq;
+          if (recordDetail) {
+            balances.push(eq);
+            tradeLogs.push({
+              trade: t,
+              outcome: outcomeLabel,
+              retPct: retFrac * 100,
+              pnl: pnl,
+              balance: eq,
+              ddPct: dd * 100
+            });
+          }
+        }
+
+        finalBalances[s] = eq;
+        maxDrawdowns[s] = maxDD * 100;
+        if (ruined) ruinTouchedCount++;
+        if (eq <= ruinLimit) ruinEndCount++;
+        if (eq >= cap0 * 2) doubleEndCount++;
+        if (reached2x) doubleTouchedCount++;
+
+        if (recordDetail) {
+          sampleTrajectories.push({
+            id: s + 1,
+            balances: balances,
+            tradeLogs: tradeLogs,
+            finalBalance: eq,
+            returnPct: ((eq - cap0) / cap0) * 100,
+            maxDDPct: maxDD * 100,
+            winrateReal: (wins / trades) * 100,
+            maxLossStreak: maxLossStreak,
+            ruined: ruined,
+            reached2x: reached2x
+          });
+        }
+      }
+
+      // Compute percentiles by step
+      const p5Curve = [];
+      const p50Curve = [];
+      const p95Curve = [];
+      for (let t = 0; t <= trades; t++) {
+        const sortedStep = Array.from(pathByStep[t]).sort((a, b) => a - b);
+        p5Curve.push(quantile(sortedStep, 0.05));
+        p50Curve.push(quantile(sortedStep, 0.50));
+        p95Curve.push(quantile(sortedStep, 0.95));
+      }
+
+      // Descriptive stats on finalBalances
+      const sortedFinals = Array.from(finalBalances).sort((a, b) => a - b);
+      let sum = 0;
+      for (let i = 0; i < numSims; i++) sum += sortedFinals[i];
+      const mean = sum / numSims;
+
+      let sqDiffSum = 0;
+      for (let i = 0; i < numSims; i++) {
+        const d = sortedFinals[i] - mean;
+        sqDiffSum += d * d;
+      }
+      const variance = numSims > 1 ? sqDiffSum / (numSims - 1) : 0;
+      const stdDev = Math.sqrt(variance);
+      const cv = mean !== 0 ? (stdDev / mean) * 100 : 0;
+      const median = quantile(sortedFinals, 0.50);
+      const p5 = quantile(sortedFinals, 0.05);
+      const p10 = quantile(sortedFinals, 0.10);
+      const p90 = quantile(sortedFinals, 0.90);
+      const p95 = quantile(sortedFinals, 0.95);
+      const minVal = sortedFinals[0];
+      const maxVal = sortedFinals[sortedFinals.length - 1];
+
+      const sortedDD = Array.from(maxDrawdowns).sort((a, b) => a - b);
+      let ddSum = 0;
+      for (let i = 0; i < numSims; i++) ddSum += sortedDD[i];
+      const ddMean = ddSum / numSims;
+      const dd95 = quantile(sortedDD, 0.95);
+
+      return {
+        numSims: numSims,
+        trades: trades,
+        cap0: cap0,
+        ruinLimit: ruinLimit,
+        ruinRiskPct: (ruinTouchedCount / numSims) * 100,
+        ruinTouchedCount: ruinTouchedCount,
+        ruinEndCount: ruinEndCount,
+        doubleEndPct: (doubleEndCount / numSims) * 100,
+        doubleEndCount: doubleEndCount,
+        doubleTouchedPct: (doubleTouchedCount / numSims) * 100,
+        sampleTrajectories: sampleTrajectories,
+        sortedFinals: sortedFinals,
+        p5Curve: p5Curve,
+        p50Curve: p50Curve,
+        p95Curve: p95Curve,
+        stats: {
+          mean: mean,
+          median: median,
+          variance: variance,
+          stdDev: stdDev,
+          cv: cv,
+          min: minVal,
+          max: maxVal,
+          p5: p5,
+          p10: p10,
+          p90: p90,
+          p95: p95,
+          ddMean: ddMean,
+          dd95: dd95
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. RENDERING UI, CHARTS & MATRICES
+    // =========================================================================
+    function updateControlHints() {
+      const cap0 = clamp(appState.capital, 50, 100000);
+      const riskDollar = cap0 * (appState.riskPct / 100);
+      const riskHint = document.getElementById(`risk-dollar-hint`);
+      if (riskHint) riskHint.textContent = fmtCurrency(riskDollar) + ` / op`;
+
+      const ruinPct = cap0 > 0 ? (appState.ruinLimit / cap0) * 100 : 0;
+      const ruinHint = document.getElementById(`ruin-pct-hint`);
+      if (ruinHint) ruinHint.textContent = ruinPct.toFixed(1) + `% del capital`;
+
+      const effWR = getEffectiveWinrate();
+      const wrNote = document.getElementById(`effective-wr-note`);
+      if (wrNote) {
+        wrNote.textContent = appState.applyBayes
+          ? `Winrate efectivo usado (Bayes): ` + effWR.toFixed(2) + `%`
+          : `Winrate efectivo usado: ` + effWR.toFixed(1) + `%`;
+      }
+
+      const bayesChip = document.getElementById(`bayes-override-chip`);
+      if (bayesChip) {
+        if (appState.applyBayes) bayesChip.classList.remove(`hidden-block`);
+        else bayesChip.classList.add(`hidden-block`);
+      }
+
+      const p = effWR / 100;
+      const rr = appState.rr;
+      const expR = p * rr - (1 - p);
+      const sigR = Math.sqrt(p * (1 - p)) * (rr + 1);
+      const expHint = document.getElementById(`expectancy-hint`);
+      if (expHint) expHint.textContent = `E = ` + (expR >= 0 ? `+` : ``) + expR.toFixed(2) + `R`;
+
+      const bernMoments = document.getElementById(`bernoulli-moments`);
+      if (bernMoments) {
+        bernMoments.textContent = `E[X] = ` + (expR >= 0 ? `+` : ``) + expR.toFixed(2) + `R · σ = ` + sigR.toFixed(2) + `R`;
+      }
+
+      const binomSum = document.getElementById(`binomial-summary`);
+      if (binomSum) {
+        const n = appState.tradesPerPath;
+        const meanK = n * p;
+        const sdK = Math.sqrt(n * p * (1 - p));
+        binomSum.textContent = `Binomial acumulada (wins en ` + n + ` ops): E[K] = ` + meanK.toFixed(1) + `, σ = ` + sdK.toFixed(2);
+      }
+
+      const seedReadout = document.getElementById(`seed-readout`);
+      if (seedReadout) seedReadout.textContent = `Semilla #` + appState.seed;
+
+      const sizingBadge = document.getElementById(`sizing-badge`);
+      if (sizingBadge) sizingBadge.textContent = appState.sizingMode === `compound` ? `Compuesto` : `Fijo`;
+    }
+
+    function renderKPIs() {
+      if (!simResults) return;
+      const r = simResults;
+
+      const ruinEl = document.getElementById(`kpi-ruin-pct`);
+      const ruinDet = document.getElementById(`kpi-ruin-detail`);
+      if (ruinEl) {
+        ruinEl.textContent = fmtPct(r.ruinRiskPct, 1);
+        ruinEl.className = `metric-value ` + (r.ruinRiskPct > 5 ? `is-error` : r.ruinRiskPct > 1 ? `is-warning` : `is-positive`);
+      }
+      if (ruinDet) {
+        ruinDet.textContent = r.ruinTouchedCount + ` de ` + r.numSims.toLocaleString(`es-MX`) + ` bajo ` + fmtCurrency(r.ruinLimit);
+      }
+
+      const dblEl = document.getElementById(`kpi-double-pct`);
+      const dblDet = document.getElementById(`kpi-double-detail`);
+      if (dblEl) {
+        dblEl.textContent = fmtPct(r.doubleEndPct, 1);
+        dblEl.className = `metric-value ` + (r.doubleEndPct >= 25 ? `is-positive` : `is-primary`);
+      }
+      if (dblDet) {
+        dblDet.textContent = `Toca 2× (` + fmtCurrency(r.cap0 * 2) + `) en ruta: ` + fmtPct(r.doubleTouchedPct, 1);
+      }
+
+      const medEl = document.getElementById(`kpi-median-bal`);
+      const medDet = document.getElementById(`kpi-median-delta`);
+      if (medEl) medEl.textContent = fmtCurrency(r.stats.median);
+      if (medDet) medDet.textContent = `P5–P95: ` + fmtCurrency(r.stats.p5) + ` – ` + fmtCurrency(r.stats.p95);
+
+      const ddEl = document.getElementById(`kpi-dd95`);
+      const ddDet = document.getElementById(`kpi-dd-detail`);
+      if (ddEl) ddEl.textContent = fmtPct(r.stats.dd95, 1);
+      if (ddDet) ddDet.textContent = `DD medio: ` + fmtPct(r.stats.ddMean, 1) + ` · 95% confianza`;
+    }
+
+    function renderTrajectoryChart() {
+      const canvas = document.getElementById(`trajectory-canvas`);
+      if (!canvas || !simResults) return;
+      const ctx = canvas.getContext(`2d`);
+      if (!ctx) return;
+
+      const count = Math.min(appState.visibleCount, simResults.sampleTrajectories.length);
+      const labels = [];
+      for (let t = 0; t <= simResults.trades; t++) labels.push(t);
+
+      const colCyan = cssVar(`--data-1`);
+      const colMuted = cssVar(`--traj-muted`);
+      const colDim = cssVar(`--traj-dim`);
+      const colAmber = cssVar(`--data-3`);
+      const colSage = cssVar(`--data-2`);
+      const colError = cssVar(`--error`);
+      const colBand = cssVar(`--band-fill`);
+      const colGrid = cssVar(`--outline-variant`);
+      const colTick = cssVar(`--on-surface-variant`);
+      const colBg = cssVar(`--surface-container`);
+      const colText = cssVar(`--on-surface`);
+      const fontLabel = cssVar(`--font-label`);
+
+      const selectedIdx = appState.selectedTrajectoryIdx;
+      const hasSelection = selectedIdx !== null && selectedIdx >= 0 && selectedIdx < count;
+
+      const datasets = [];
+
+      // Confidence band P5-P95
+      if (appState.showMedian) {
+        datasets.push({
+          label: `Percentil 95 (P95)`,
+          data: simResults.p95Curve,
+          borderColor: colDim,
+          borderWidth: 1,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          fill: false,
+          tension: 0.15,
+          isReference: true,
+          order: 10
+        });
+        datasets.push({
+          label: `Percentil 5 (P5)`,
+          data: simResults.p5Curve,
+          borderColor: colDim,
+          borderWidth: 1,
+          borderDash: [4, 4],
+          backgroundColor: colBand,
+          pointRadius: 0,
+          fill: `-1`,
+          tension: 0.15,
+          isReference: true,
+          order: 10
+        });
+      }
+
+      // Sample trajectories
+      for (let i = 0; i < count; i++) {
+        const traj = simResults.sampleTrajectories[i];
+        const isSel = hasSelection && i === selectedIdx;
+        datasets.push({
+          label: `Ruta #` + traj.id,
+          data: traj.balances,
+          borderColor: isSel ? colAmber : (hasSelection ? colDim : colMuted),
+          borderWidth: isSel ? 3.2 : 1.3,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: false,
+          tension: 0.1,
+          isTrajectory: true,
+          trajIndex: i,
+          order: isSel ? -10 : 5
+        });
+      }
+
+      // Median P50 curve
+      if (appState.showMedian) {
+        datasets.push({
+          label: `Mediana (P50)`,
+          data: simResults.p50Curve,
+          borderColor: colSage,
+          borderWidth: 2.5,
+          pointRadius: 0,
+          fill: false,
+          tension: 0.15,
+          isReference: true,
+          order: -5
+        });
+      }
+
+      // Threshold lines
+      if (appState.showThresholds) {
+        const ruinLine = new Array(simResults.trades + 1).fill(simResults.ruinLimit);
+        const dblLine = new Array(simResults.trades + 1).fill(simResults.cap0 * 2);
+        datasets.push({
+          label: `Límite de Ruina`,
+          data: ruinLine,
+          borderColor: colError,
+          borderWidth: 1.8,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          fill: false,
+          isReference: true,
+          order: -6
+        });
+        datasets.push({
+          label: `Meta 2× Capital`,
+          data: dblLine,
+          borderColor: colCyan,
+          borderWidth: 1.5,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          fill: false,
+          isReference: true,
+          order: -6
+        });
+      }
+
+      if (trajectoryChart) {
+        trajectoryChart.destroy();
+        trajectoryChart = null;
+      }
+
+      trajectoryChart = new Chart(ctx, {
+        type: `line`,
+        data: { labels: labels, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: {
+            mode: `nearest`,
+            axis: `xy`,
+            intersect: false
+          },
+          onClick: function (event, _elements, chart) {
+            const xScale = chart.scales.x;
+            const yScale = chart.scales.y;
+            if (!xScale || !yScale) return;
+
+            const clickX = event.x;
+            const clickY = event.y;
+            const tradeIdx = Math.round(clamp(xScale.getValueForPixel(clickX), 0, simResults.trades));
+
+            let bestIdx = -1;
+            let bestDist = Infinity;
+            for (let i = 0; i < datasets.length; i++) {
+              const ds = datasets[i];
+              if (!ds.isTrajectory) continue;
+              const yVal = ds.data[tradeIdx];
+              const pxY = yScale.getPixelForValue(yVal);
+              const dist = Math.abs(pxY - clickY);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestIdx = ds.trajIndex;
+              }
+            }
+            if (bestIdx >= 0 && bestDist <= 65) {
+              selectTrajectory(bestIdx);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: colBg,
+              titleColor: colText,
+              bodyColor: colText,
+              borderColor: colGrid,
+              borderWidth: 1,
+              titleFont: { family: fontLabel, size: 11 },
+              bodyFont: { family: fontLabel, size: 11 },
+              filter: function (tooltipItem) {
+                const ds = tooltipItem.dataset;
+                return ds.isReference || (hasSelection && ds.trajIndex === selectedIdx) || !hasSelection;
+              },
+              callbacks: {
+                title: function (items) {
+                  return items.length ? `Trade #` + items[0].label : ``;
+                },
+                label: function (item) {
+                  return item.dataset.label + `: ` + fmtCurrency(item.parsed.y);
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: `NÚMERO DE OPERACIÓN (TRADES)`,
+                color: colTick,
+                font: { family: fontLabel, size: 10 }
+              },
+              ticks: { color: colTick, font: { family: fontLabel, size: 10 }, maxTicksLimit: 10 },
+              grid: { color: colGrid }
+            },
+            y: {
+              title: {
+                display: true,
+                text: `CAPITAL ($)`,
+                color: colTick,
+                font: { family: fontLabel, size: 10 }
+              },
+              ticks: {
+                color: colTick,
+                font: { family: fontLabel, size: 10 },
+                callback: function (v) { return fmtCurrency(v); }
+              },
+              grid: { color: colGrid }
+            }
+          }
+        }
+      });
+    }
+
+    function renderInspector() {
+      const emptyBox = document.getElementById(`inspector-empty`);
+      const contentBox = document.getElementById(`inspector-content`);
+      const chip = document.getElementById(`inspector-status-chip`);
+      const clearBtn = document.getElementById(`btn-clear-selection`);
+      if (!emptyBox || !contentBox) return;
+
+      const idx = appState.selectedTrajectoryIdx;
+      if (!simResults || idx === null || idx < 0 || idx >= simResults.sampleTrajectories.length) {
+        emptyBox.classList.remove(`hidden-block`);
+        contentBox.classList.add(`hidden-block`);
+        if (chip) chip.classList.add(`hidden-block`);
+        if (clearBtn) clearBtn.disabled = true;
+        return;
+      }
+
+      const traj = simResults.sampleTrajectories[idx];
+      emptyBox.classList.add(`hidden-block`);
+      contentBox.classList.remove(`hidden-block`);
+      if (clearBtn) clearBtn.disabled = false;
+
+      if (chip) {
+        chip.textContent = `Ruta #` + traj.id + ` seleccionada`;
+        chip.classList.remove(`hidden-block`);
+      }
+
+      const elBal = document.getElementById(`insp-final-bal`);
+      const elRet = document.getElementById(`insp-return-pct`);
+      const elDD = document.getElementById(`insp-max-dd`);
+      const elWR = document.getElementById(`insp-winrate`);
+      const elStreak = document.getElementById(`insp-loss-streak`);
+      const elState = document.getElementById(`insp-state-text`);
+
+      if (elBal) elBal.textContent = fmtCurrency(traj.finalBalance);
+      if (elRet) {
+        elRet.textContent = (traj.returnPct >= 0 ? `+` : ``) + traj.returnPct.toFixed(1) + `%`;
+        elRet.style.color = traj.returnPct >= 0 ? cssVar(`--tertiary`) : cssVar(`--error`);
+      }
+      if (elDD) elDD.textContent = traj.maxDDPct.toFixed(1) + `%`;
+      if (elWR) elWR.textContent = traj.winrateReal.toFixed(1) + `%`;
+      if (elStreak) elStreak.textContent = traj.maxLossStreak + ` seguidas`;
+      if (elState) {
+        if (traj.ruined) {
+          elState.textContent = `Ruina alcanzada`;
+          elState.style.color = cssVar(`--error`);
+        } else if (traj.reached2x) {
+          elState.textContent = `Dobló cuenta (2×)`;
+          elState.style.color = cssVar(`--tertiary`);
+        } else {
+          elState.textContent = `Superviviente`;
+          elState.style.color = cssVar(`--primary`);
+        }
+      }
+
+      const tbody = document.getElementById(`inspector-tbody`);
+      if (!tbody) return;
+
+      let html = ``;
+      for (let i = 0; i < traj.tradeLogs.length; i++) {
+        const row = traj.tradeLogs[i];
+        const isWin = row.pnl >= 0;
+        const badgeClass = isWin ? `status-chip` : `status-chip is-error`;
+        const pnlSign = row.pnl >= 0 ? `+` : ``;
+        const retSign = row.retPct >= 0 ? `+` : ``;
+        html += `<tr>`
+          + `<td class="mono-num">` + row.trade + `</td>`
+          + `<td><span class="` + badgeClass + `">` + row.outcome + `</span></td>`
+          + `<td class="num">` + retSign + row.retPct.toFixed(2) + `%</td>`
+          + `<td class="num" style="color:` + (isWin ? `var(--tertiary)` : `var(--error)`) + `">` + pnlSign + fmtCurrency(row.pnl) + `</td>`
+          + `<td class="num">` + fmtCurrency(row.balance) + `</td>`
+          + `<td class="num">` + row.ddPct.toFixed(2) + `%</td>`
+          + `</tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function renderDescriptiveStats() {
+      const tbody = document.getElementById(`descriptive-stats-tbody`);
+      const badge = document.getElementById(`stats-n-badge`);
+      if (!tbody || !simResults) return;
+      if (badge) badge.textContent = `N = ` + simResults.numSims.toLocaleString(`es-MX`);
+
+      const st = simResults.stats;
+      const rows = [
+        [`Media (Valor Esperado)`, fmtCurrency(st.mean), `Promedio aritmético de los saldos finales`],
+        [`Mediana (Percentil 50)`, fmtCurrency(st.median), `50% de escenarios cierra arriba de este valor`],
+        [`Varianza (σ²)`, Math.round(st.variance).toLocaleString(`es-MX`), `Dispersión cuadrática respecto a la media`],
+        [`Desviación Estándar (σ)`, fmtCurrency(st.stdDev), `Volatilidad típica de resultados finales`],
+        [`Coeficiente de Variación (CV)`, fmtPct(st.cv, 1), `Riesgo relativo por unidad de retorno esperado`],
+        [`Mínimo Observado`, fmtCurrency(st.min), `Peor escenario terminal en las simulaciones`],
+        [`Máximo Observado`, fmtCurrency(st.max), `Mejor escenario terminal en las simulaciones`],
+        [`Percentil 5% (P5)`, fmtCurrency(st.p5), `Escenario pesimista al 95% de confianza`],
+        [`Percentil 95% (P95)`, fmtCurrency(st.p95), `Escenario optimista superior`],
+        [`Escenarios en Ruina`, simResults.ruinTouchedCount + ` (` + fmtPct(simResults.ruinRiskPct, 1) + `)`, `Tocan o caen por debajo de ` + fmtCurrency(simResults.ruinLimit)],
+        [`Escenarios ≥ 2× Capital`, simResults.doubleEndCount + ` (` + fmtPct(simResults.doubleEndPct, 1) + `)`, `Finalizan en ≥ ` + fmtCurrency(simResults.cap0 * 2)]
+      ];
+
+      let html = ``;
+      for (let i = 0; i < rows.length; i++) {
+        html += `<tr>`
+          + `<td><strong>` + rows[i][0] + `</strong></td>`
+          + `<td class="num">` + rows[i][1] + `</td>`
+          + `<td style="color: var(--on-surface-variant); font-size: 0.8rem;">` + rows[i][2] + `</td>`
+          + `</tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function renderHistogram() {
+      const canvas = document.getElementById(`histogram-canvas`);
+      if (!canvas || !simResults) return;
+      const ctx = canvas.getContext(`2d`);
+      if (!ctx) return;
+
+      const vals = simResults.sortedFinals;
+      const minV = vals[0];
+      const maxV = vals[vals.length - 1];
+      const binCount = 14;
+      const span = Math.max(1, maxV - minV);
+      const step = span / binCount;
+
+      const counts = new Array(binCount).fill(0);
+      const labels = [];
+      const bgColors = [];
+
+      const colError = cssVar(`--error`);
+      const colCyan = cssVar(`--data-1`);
+      const colSage = cssVar(`--data-2`);
+      const colGrid = cssVar(`--outline-variant`);
+      const colTick = cssVar(`--on-surface-variant`);
+      const colBg = cssVar(`--surface-container`);
+      const colText = cssVar(`--on-surface`);
+      const fontLabel = cssVar(`--font-label`);
+
+      for (let b = 0; b < binCount; b++) {
+        const lo = minV + b * step;
+        const hi = lo + step;
+        const mid = (lo + hi) / 2;
+        labels.push(fmtCurrency(lo));
+        if (mid <= simResults.ruinLimit) bgColors.push(colError);
+        else if (mid >= simResults.cap0 * 2) bgColors.push(colSage);
+        else bgColors.push(colCyan);
+      }
+
+      for (let i = 0; i < vals.length; i++) {
+        let bIdx = Math.floor((vals[i] - minV) / step);
+        if (bIdx >= binCount) bIdx = binCount - 1;
+        if (bIdx < 0) bIdx = 0;
+        counts[bIdx]++;
+      }
+
+      if (histogramChart) {
+        histogramChart.destroy();
+        histogramChart = null;
+      }
+
+      histogramChart = new Chart(ctx, {
+        type: `bar`,
+        data: {
+          labels: labels,
+          datasets: [{
+            label: `Frecuencia de escenarios`,
+            data: counts,
+            backgroundColor: bgColors,
+            borderRadius: { topLeft: 3, topRight: 3 },
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: colBg,
+              titleColor: colText,
+              bodyColor: colText,
+              borderColor: colGrid,
+              borderWidth: 1,
+              titleFont: { family: fontLabel, size: 11 },
+              bodyFont: { family: fontLabel, size: 11 },
+              callbacks: {
+                title: function (items) {
+                  if (!items.length) return ``;
+                  const b = items[0].dataIndex;
+                  const lo = minV + b * step;
+                  const hi = lo + step;
+                  return fmtCurrency(lo) + ` – ` + fmtCurrency(hi);
+                },
+                label: function (item) {
+                  const cnt = item.parsed.y;
+                  const pct = ((cnt / simResults.numSims) * 100).toFixed(1);
+                  return cnt + ` escenarios (` + pct + `%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: colTick, font: { family: fontLabel, size: 10 }, maxRotation: 35, minRotation: 0 },
+              grid: { display: false }
+            },
+            y: {
+              title: {
+                display: true,
+                text: `FRECUENCIA`,
+                color: colTick,
+                font: { family: fontLabel, size: 10 }
+              },
+              ticks: { color: colTick, font: { family: fontLabel, size: 10 } },
+              grid: { color: colGrid }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. SENSITIVITY MATRIX (WINRATE vs RR)
+    // =========================================================================
+    function simulateMatrixCell(wrPct, rrVal) {
+      const cap0 = clamp(appState.capital, 50, 100000);
+      const riskFrac = clamp(appState.riskPct, 0.5, 30) / 100;
+      const ruinLimit = clamp(appState.ruinLimit, 0, cap0 * 10);
+      const trades = clamp(Math.round(appState.tradesPerPath), 20, 500);
+      const compound = appState.sizingMode === `compound`;
+      const p = wrPct / 100;
+      const paths = 180;
+      const rng = createRNG(9173 + Math.round(wrPct * 17 + rrVal * 31));
+
+      let ruinCount = 0;
+      let doubleCount = 0;
+      for (let s = 0; s < paths; s++) {
+        let eq = cap0;
+        let ruined = eq <= ruinLimit;
+        for (let t = 0; t < trades; t++) {
+          const ret = rng() < p ? riskFrac * rrVal : -riskFrac;
+          eq = Math.max(0, eq + (compound ? eq * ret : cap0 * ret));
+          if (eq <= ruinLimit) ruined = true;
+        }
+        if (ruined) ruinCount++;
+        if (eq >= cap0 * 2) doubleCount++;
+      }
+
+      const evR = p * rrVal - (1 - p);
+      return {
+        ruinPct: (ruinCount / paths) * 100,
+        doublePct: (doubleCount / paths) * 100,
+        evR: evR
+      };
+    }
+
+    function renderSensitivityMatrix() {
+      const tbl = document.getElementById(`sensitivity-matrix-table`);
+      if (!tbl) return;
+
+      const metric = appState.matrixMetric;
+      const effWR = getEffectiveWinrate();
+
+      let html = `<thead><tr><th>Winrate \\ RR</th>`;
+      for (let c = 0; c < MATRIX_RRS.length; c++) {
+        html += `<th>` + MATRIX_RRS[c].toFixed(1) + `:1</th>`;
+      }
+      html += `</tr></thead><tbody>`;
+
+      for (let r = 0; r < MATRIX_WINRATES.length; r++) {
+        const wr = MATRIX_WINRATES[r];
+        html += `<tr><th class="row-head">` + wr + `%</th>`;
+        for (let c = 0; c < MATRIX_RRS.length; c++) {
+          const rr = MATRIX_RRS[c];
+          const res = simulateMatrixCell(wr, rr);
+          const isCurrent = Math.abs(effWR - wr) <= 2.5 && Math.abs(appState.rr - rr) <= 0.25;
+
+          let text = ``;
+          let cls = `cell-caution`;
+
+          if (metric === `ruin`) {
+            text = res.ruinPct.toFixed(1) + `%`;
+            if (res.ruinPct <= 1.0) cls = `cell-safe`;
+            else if (res.ruinPct <= 5.0) cls = `cell-caution`;
+            else if (res.ruinPct <= 20.0) cls = `cell-warn`;
+            else cls = `cell-danger`;
+          } else if (metric === `double`) {
+            text = res.doublePct.toFixed(1) + `%`;
+            if (res.doublePct >= 50) cls = `cell-safe`;
+            else if (res.doublePct >= 20) cls = `cell-caution`;
+            else if (res.doublePct >= 5) cls = `cell-warn`;
+            else cls = `cell-danger`;
+          } else {
+            text = (res.evR >= 0 ? `+` : ``) + res.evR.toFixed(2) + `R`;
+            if (res.evR >= 0.4) cls = `cell-safe`;
+            else if (res.evR > 0) cls = `cell-caution`;
+            else if (res.evR > -0.2) cls = `cell-warn`;
+            else cls = `cell-danger`;
+          }
+
+          const titleText = `WR ` + wr + `% | RR ` + rr.toFixed(1) + `:1 — Ruina: ` + res.ruinPct.toFixed(1) + `% | Doblar: ` + res.doublePct.toFixed(1) + `% | Esperanza: ` + res.evR.toFixed(2) + `R`;
+          html += `<td class="matrix-cell ` + cls + (isCurrent ? ` is-current` : ``) + `" title="` + titleText + `" onclick="applyMatrixCell(` + wr + `, ` + rr + `)">` + text + `</td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody>`;
+      tbl.innerHTML = html;
+    }
+
+    function scheduleMatrixRender() {
+      if (matrixTimer) clearTimeout(matrixTimer);
+      matrixTimer = setTimeout(function () {
+        renderSensitivityMatrix();
+      }, 90);
+    }
+
+    // =========================================================================
+    // 8. MULTINOMIAL & BOOTSTRAP CONTROLS
+    // =========================================================================
+    function renderMultinomialInputs() {
+      const container = document.getElementById(`multinomial-buckets`);
+      if (!container) return;
+      let html = ``;
+      let sum = 0;
+      for (let i = 0; i < appState.multinomial.length; i++) {
+        const b = appState.multinomial[i];
+        const safeLabel = String(b.label || ``).replace(/&/g, `&amp;`).replace(/"/g, `&quot;`).replace(/</g, `&lt;`).replace(/>/g, `&gt;`);
+        sum += Number(b.prob) || 0;
+        html += `<div class="bucket-row">`
+          + `<input type="text" value="` + safeLabel + `" onchange="updateMultiBucket(` + i + `, 'label', this.value)" aria-label="Nombre del escenario ` + (i + 1) + `">`
+          + `<input type="number" min="0" max="100" step="1" value="` + b.prob + `" onchange="updateMultiBucket(` + i + `, 'prob', this.value)" aria-label="Probabilidad del escenario ` + (i + 1) + `">`
+          + `<input type="number" min="-10" max="20" step="0.1" value="` + b.multR + `" onchange="updateMultiBucket(` + i + `, 'multR', this.value)" aria-label="Múltiplo R del escenario ` + (i + 1) + `">`
+          + `</div>`;
+      }
+      container.innerHTML = html;
+      const sumEl = document.getElementById(`multi-prob-sum`);
+      if (sumEl) {
+        sumEl.textContent = `Σ = ` + sum.toFixed(0) + `%`;
+        sumEl.style.color = Math.abs(sum - 100) < 0.5 ? cssVar(`--tertiary`) : cssVar(`--warning`);
+      }
+    }
+
+    function updateMultiBucket(idx, field, val) {
+      if (!appState.multinomial[idx]) return;
+      if (field === `label`) appState.multinomial[idx].label = String(val);
+      else if (field === `prob`) appState.multinomial[idx].prob = clamp(val, 0, 100);
+      else if (field === `multR`) appState.multinomial[idx].multR = clamp(val, -10, 20);
+      renderMultinomialInputs();
+      recomputeAll();
+    }
+
+    function normalizeMultinomialProbs() {
+      let sum = 0;
+      for (let i = 0; i < appState.multinomial.length; i++) sum += Math.max(0, Number(appState.multinomial[i].prob) || 0);
+      if (sum <= 0) return;
+      let acc = 0;
+      for (let i = 0; i < appState.multinomial.length - 1; i++) {
+        const p = Math.round((appState.multinomial[i].prob / sum) * 100);
+        appState.multinomial[i].prob = p;
+        acc += p;
+      }
+      appState.multinomial[appState.multinomial.length - 1].prob = Math.max(0, 100 - acc);
+      renderMultinomialInputs();
+      recomputeAll();
+    }
+
+    function syncMultinomialFromWR() {
+      const wr = getEffectiveWinrate();
+      const lr = 100 - wr;
+      const rr = appState.rr;
+      appState.multinomial = [
+        { label: `Gran Ganancia`, prob: Math.round(wr * 0.3), multR: Number((rr * 1.5).toFixed(1)) },
+        { label: `Ganancia Base`, prob: Math.round(wr * 0.7), multR: Number(rr.toFixed(1)) },
+        { label: `Break-even`, prob: 0, multR: 0.0 },
+        { label: `Pérdida Stop`, prob: Math.round(lr * 0.85), multR: -1.0 },
+        { label: `Deslizamiento`, prob: Math.max(0, 100 - Math.round(wr * 0.3) - Math.round(wr * 0.7) - Math.round(lr * 0.85)), multR: -1.3 }
+      ];
+      renderMultinomialInputs();
+      recomputeAll();
+    }
+
+    function deriveNormalFromWR() {
+      const p = getEffectiveWinrate() / 100;
+      const r = appState.riskPct;
+      const rr = appState.rr;
+      const mu = (p * rr - (1 - p)) * r;
+      const sigma = r * Math.sqrt(p * (1 - p)) * (rr + 1);
+      appState.normalMu = Number(mu.toFixed(2));
+      appState.normalSigma = Number(Math.max(0.2, sigma).toFixed(2));
+      const elMu = document.getElementById(`num-norm-mu`);
+      const elSig = document.getElementById(`num-norm-sigma`);
+      if (elMu) elMu.value = appState.normalMu;
+      if (elSig) elSig.value = appState.normalSigma;
+      recomputeAll();
+    }
+
+    function updateBootstrapSummary(arr) {
+      const n = arr.length;
+      let sum = 0;
+      for (let i = 0; i < n; i++) sum += arr[i];
+      const mean = n ? sum / n : 0;
+      let sq = 0;
+      for (let i = 0; i < n; i++) sq += Math.pow(arr[i] - mean, 2);
+      const sd = n > 1 ? Math.sqrt(sq / (n - 1)) : 0;
+      const unitSym = appState.bootstrapUnit === `usd` ? `$` : `%`;
+
+      const chip = document.getElementById(`bootstrap-count-chip`);
+      if (chip) chip.textContent = n + ` ops`;
+      const status = document.getElementById(`bootstrap-status`);
+      if (status) {
+        status.textContent = `Muestra activa: ` + n + ` retornos (Media: ` + (mean >= 0 ? `+` : ``) + mean.toFixed(2) + unitSym + `, σ: ` + sd.toFixed(2) + unitSym + `).`;
+      }
+    }
+
+    function parseCSVReturns(text) {
+      const lines = text.split(/\r?\n/);
+      const values = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const parts = line.split(/[,;\t]/);
+        for (let j = parts.length - 1; j >= 0; j--) {
+          const cleaned = parts[j].replace(/[%$\s]/g, ``).replace(/,/g, `.`);
+          if (cleaned === ``) continue;
+          const num = Number(cleaned);
+          if (isFinite(num)) {
+            values.push(num);
+            break;
+          }
+        }
+      }
+      return values;
+    }
+
+    function handleCSVUpload(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const text = String(ev.target.result || ``);
+        const parsed = parseCSVReturns(text);
+        if (parsed.length < 5) {
+          showNotice(`El CSV debe contener al menos 5 retornos numéricos válidos. Verifica el formato e intenta de nuevo.`, `error`);
+          return;
+        }
+        appState.bootstrapData = parsed;
+        updateBootstrapSummary(parsed);
+        showNotice(`CSV cargado correctamente (` + parsed.length + ` operaciones). Simulación Bootstrap actualizada.`, `success`);
+        recomputeAll();
+      };
+      reader.readAsText(file);
+    }
+
+    function reparseBootstrapText() {
+      const sel = document.getElementById(`sel-csv-unit`);
+      if (sel) appState.bootstrapUnit = sel.value;
+      updateBootstrapSummary(appState.bootstrapData);
+      recomputeAll();
+    }
+
+    function loadSampleBootstrapCSV() {
+      appState.bootstrapUnit = `pct`;
+      const sel = document.getElementById(`sel-csv-unit`);
+      if (sel) sel.value = `pct`;
+      appState.bootstrapData = DEFAULT_BOOTSTRAP_CSV.slice();
+      updateBootstrapSummary(appState.bootstrapData);
+      showNotice(`Cargado dataset de ejemplo con 100 operaciones históricas (55% ganadoras +2.0%, 45% perdedoras −1.0%).`, `info`);
+      recomputeAll();
+    }
+
+    function downloadBootstrapTemplate() {
+      const rows = [`trade,retorno_pct`];
+      for (let i = 0; i < DEFAULT_BOOTSTRAP_CSV.length; i++) {
+        rows.push((i + 1) + `,` + DEFAULT_BOOTSTRAP_CSV[i]);
+      }
+      triggerDownload(rows.join(`\n`), `text/csv`, `plantilla_retornos_bootstrap.csv`);
+    }
+
+    // =========================================================================
+    // 9. SYNCED HANDLERS (HOISTED FUNCTIONS FOR HTML ATTRIBUTES)
+    // =========================================================================
+    function syncCapitalFromSlider(val) {
+      appState.capital = clamp(val, 50, 100000);
+      const numEl = document.getElementById(`num-capital`);
+      if (numEl) numEl.value = appState.capital;
+      updateRuinSliderBounds();
+      recomputeAll();
+    }
+    function syncCapitalFromNumber(val) {
+      appState.capital = clamp(val, 50, 100000);
+      const rngEl = document.getElementById(`range-capital`);
+      if (rngEl) rngEl.value = appState.capital;
+      updateRuinSliderBounds();
+      recomputeAll();
+    }
+    function updateRuinSliderBounds() {
+      const rngRuin = document.getElementById(`range-ruin`);
+      const numRuin = document.getElementById(`num-ruin`);
+      const maxRuin = Math.max(50, Math.round(appState.capital * 0.95));
+      if (rngRuin) rngRuin.max = maxRuin;
+      if (appState.ruinLimit > maxRuin) {
+        appState.ruinLimit = Math.round(appState.capital * 0.5);
+        if (rngRuin) rngRuin.value = appState.ruinLimit;
+        if (numRuin) numRuin.value = appState.ruinLimit;
+      }
+    }
+
+    function syncRiskFromSlider(val) {
+      appState.riskPct = clamp(val, 0.5, 30);
+      const el = document.getElementById(`num-risk`);
+      if (el) el.value = appState.riskPct;
+      recomputeAll();
+    }
+    function syncRiskFromNumber(val) {
+      appState.riskPct = clamp(val, 0.5, 30);
+      const el = document.getElementById(`range-risk`);
+      if (el) el.value = appState.riskPct;
+      recomputeAll();
+    }
+
+    function syncWinrateFromSlider(val) {
+      appState.winrate = clamp(val, 10, 90);
+      const el = document.getElementById(`num-winrate`);
+      if (el) el.value = appState.winrate;
+      if (appState.applyBayes) {
+        appState.applyBayes = false;
+        const chk = document.getElementById(`chk-apply-bayes`);
+        if (chk) chk.checked = false;
+      }
+      recomputeAll();
+    }
+    function syncWinrateFromNumber(val) {
+      appState.winrate = clamp(val, 10, 90);
+      const el = document.getElementById(`range-winrate`);
+      if (el) el.value = appState.winrate;
+      if (appState.applyBayes) {
+        appState.applyBayes = false;
+        const chk = document.getElementById(`chk-apply-bayes`);
+        if (chk) chk.checked = false;
+      }
+      recomputeAll();
+    }
+
+    function syncRRFromSlider(val) {
+      appState.rr = clamp(val, 0.5, 5);
+      const el = document.getElementById(`num-rr`);
+      if (el) el.value = appState.rr;
+      recomputeAll();
+    }
+    function syncRRFromNumber(val) {
+      appState.rr = clamp(val, 0.5, 5);
+      const el = document.getElementById(`range-rr`);
+      if (el) el.value = appState.rr;
+      recomputeAll();
+    }
+
+    function syncRuinFromSlider(val) {
+      appState.ruinLimit = clamp(val, 0, appState.capital * 2);
+      const el = document.getElementById(`num-ruin`);
+      if (el) el.value = appState.ruinLimit;
+      recomputeAll();
+    }
+    function syncRuinFromNumber(val) {
+      appState.ruinLimit = clamp(val, 0, appState.capital * 2);
+      const el = document.getElementById(`range-ruin`);
+      if (el) el.value = appState.ruinLimit;
+      recomputeAll();
+    }
+
+    function syncBayesPriorSlider(val) {
+      appState.bayesPrior = clamp(val, 1, 99);
+      const el = document.getElementById(`num-bayes-prior`);
+      if (el) el.value = appState.bayesPrior;
+      updateBayesUI();
+      if (appState.applyBayes) recomputeAll();
+      else persistAppState();
+    }
+    function syncBayesPriorNumber(val) {
+      appState.bayesPrior = clamp(val, 1, 99);
+      const el = document.getElementById(`range-bayes-prior`);
+      if (el) el.value = appState.bayesPrior;
+      updateBayesUI();
+      if (appState.applyBayes) recomputeAll();
+      else persistAppState();
+    }
+
+    function syncBayesSensSlider(val) {
+      appState.bayesSens = clamp(val, 1, 99);
+      const el = document.getElementById(`num-bayes-sens`);
+      if (el) el.value = appState.bayesSens;
+      updateBayesUI();
+      if (appState.applyBayes) recomputeAll();
+      else persistAppState();
+    }
+    function syncBayesSensNumber(val) {
+      appState.bayesSens = clamp(val, 1, 99);
+      const el = document.getElementById(`range-bayes-sens`);
+      if (el) el.value = appState.bayesSens;
+      updateBayesUI();
+      if (appState.applyBayes) recomputeAll();
+      else persistAppState();
+    }
+
+    function syncBayesFPSlider(val) {
+      appState.bayesFP = clamp(val, 1, 99);
+      const el = document.getElementById(`num-bayes-fp`);
+      if (el) el.value = appState.bayesFP;
+      updateBayesUI();
+      if (appState.applyBayes) recomputeAll();
+      else persistAppState();
+    }
+    function syncBayesFPNumber(val) {
+      appState.bayesFP = clamp(val, 1, 99);
+      const el = document.getElementById(`range-bayes-fp`);
+      if (el) el.value = appState.bayesFP;
+      updateBayesUI();
+      if (appState.applyBayes) recomputeAll();
+      else persistAppState();
+    }
+
+    function toggleBayesFilter(checked) {
+      appState.applyBayes = Boolean(checked);
+      recomputeAll();
+    }
+
+    function onModelParamChange() {
+      const trEl = document.getElementById(`num-trades`);
+      const simEl = document.getElementById(`sel-sims`);
+      const muEl = document.getElementById(`num-norm-mu`);
+      const sigEl = document.getElementById(`num-norm-sigma`);
+      if (trEl) appState.tradesPerPath = clamp(trEl.value, 20, 500);
+      if (simEl) appState.numSims = clamp(simEl.value, 500, 5000);
+      if (muEl) appState.normalMu = clamp(muEl.value, -20, 20);
+      if (sigEl) appState.normalSigma = clamp(sigEl.value, 0.1, 35);
+      recomputeAll();
+    }
+
+    function setSizingMode(mode) {
+      appState.sizingMode = mode === `fixed` ? `fixed` : `compound`;
+      const cBtn = document.getElementById(`btn-size-compound`);
+      const fBtn = document.getElementById(`btn-size-fixed`);
+      if (cBtn) cBtn.classList.toggle(`is-active`, appState.sizingMode === `compound`);
+      if (fBtn) fBtn.classList.toggle(`is-active`, appState.sizingMode === `fixed`);
+      recomputeAll();
+    }
+
+    function setDistribution(dist) {
+      appState.distribution = dist;
+      const list = [`bernoulli`, `multinomial`, `normal`, `bootstrap`];
+      const names = {
+        bernoulli: `Bernoulli`,
+        multinomial: `Multinomial`,
+        normal: `Normal N(μ, σ)`,
+        bootstrap: `Bootstrap CSV`
+      };
+      for (let i = 0; i < list.length; i++) {
+        const key = list[i];
+        const tab = document.getElementById(`tab-dist-` + key);
+        const pnl = document.getElementById(`dist-panel-` + key);
+        if (tab) tab.classList.toggle(`is-active`, key === dist);
+        if (pnl) pnl.classList.toggle(`hidden-block`, key !== dist);
+      }
+      const chip = document.getElementById(`dist-active-chip`);
+      if (chip) chip.textContent = names[dist] || dist;
+      recomputeAll();
+    }
+
+    function setVisibleCount(cnt) {
+      appState.visibleCount = cnt;
+      const options = [10, 25, 50, 100];
+      for (let i = 0; i < options.length; i++) {
+        const btn = document.getElementById(`btn-show-` + options[i]);
+        if (btn) btn.classList.toggle(`is-active`, options[i] === cnt);
+      }
+      if (appState.selectedTrajectoryIdx !== null && appState.selectedTrajectoryIdx >= cnt) {
+        appState.selectedTrajectoryIdx = null;
+      }
+      renderTrajectoryChart();
+      renderInspector();
+      persistAppState();
+    }
+
+    function selectTrajectory(idx) {
+      appState.selectedTrajectoryIdx = idx;
+      renderTrajectoryChart();
+      renderInspector();
+      persistAppState();
+    }
+
+    function selectExtremeTrajectory(kind) {
+      if (!simResults || !simResults.sampleTrajectories.length) return;
+      const count = Math.min(appState.visibleCount, simResults.sampleTrajectories.length);
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        list.push({ idx: i, bal: simResults.sampleTrajectories[i].finalBalance });
+      }
+      list.sort((a, b) => a.bal - b.bal);
+      let targetIdx = 0;
+      if (kind === `worst`) targetIdx = list[0].idx;
+      else if (kind === `best`) targetIdx = list[list.length - 1].idx;
+      else targetIdx = list[Math.floor(list.length / 2)].idx;
+      selectTrajectory(targetIdx);
+    }
+
+    function clearTrajectorySelection() {
+      appState.selectedTrajectoryIdx = null;
+      renderTrajectoryChart();
+      renderInspector();
+      persistAppState();
+    }
+
+    function setMatrixMetric(metric) {
+      appState.matrixMetric = metric;
+      const map = { ruin: `btn-mat-ruin`, double: `btn-mat-double`, ev: `btn-mat-ev` };
+      for (const k in map) {
+        const btn = document.getElementById(map[k]);
+        if (btn) btn.classList.toggle(`is-active`, k === metric);
+      }
+      renderSensitivityMatrix();
+      persistAppState();
+    }
+
+    function applyMatrixCell(wr, rr) {
+      appState.applyBayes = false;
+      const chk = document.getElementById(`chk-apply-bayes`);
+      if (chk) chk.checked = false;
+
+      appState.winrate = wr;
+      appState.rr = rr;
+      syncInputsFromState();
+      showNotice(`Aplicada celda de sensibilidad: Winrate ` + wr + `% y Ratio ` + rr.toFixed(1) + `:1.`, `info`);
+      recomputeAll();
+    }
+
+    function applyPreset(name) {
+      appState.applyBayes = false;
+      const chk = document.getElementById(`chk-apply-bayes`);
+      if (chk) chk.checked = false;
+
+      if (name === `conservador`) {
+        appState.capital = 10000;
+        appState.riskPct = 1.0;
+        appState.winrate = 55;
+        appState.rr = 2.0;
+        appState.ruinLimit = 5000;
+      } else if (name === `tendencia`) {
+        appState.capital = 10000;
+        appState.riskPct = 1.5;
+        appState.winrate = 40;
+        appState.rr = 3.0;
+        appState.ruinLimit = 5000;
+      } else if (name === `scalping`) {
+        appState.capital = 10000;
+        appState.riskPct = 2.5;
+        appState.winrate = 62;
+        appState.rr = 1.2;
+        appState.ruinLimit = 6000;
+      } else if (name === `agresivo`) {
+        appState.capital = 10000;
+        appState.riskPct = 10.0;
+        appState.winrate = 45;
+        appState.rr = 1.5;
+        appState.ruinLimit = 4000;
+      }
+      syncInputsFromState();
+      hideNotice();
+      recomputeAll();
+    }
+
+    function runNewSeedSimulation() {
+      appState.seed = Math.floor(1000 + Math.random() * 89999);
+      appState.selectedTrajectoryIdx = null;
+      recomputeAll();
+    }
+
+    function handleResetDefaults(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar restauración`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Restaurar valores`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Restaurar valores`;
+
+      appState = {
+        capital: 10000,
+        riskPct: 1.5,
+        winrate: 50,
+        rr: 2.0,
+        ruinLimit: 5000,
+        tradesPerPath: 100,
+        numSims: 1000,
+        sizingMode: `compound`,
+        distribution: `bernoulli`,
+        multinomial: JSON.parse(JSON.stringify(DEFAULT_MULTINOMIAL)),
+        normalMu: 0.65,
+        normalSigma: 1.50,
+        bootstrapUnit: `pct`,
+        bootstrapData: DEFAULT_BOOTSTRAP_CSV.slice(),
+        bayesPrior: 30,
+        bayesSens: 80,
+        bayesFP: 20,
+        applyBayes: false,
+        visibleCount: 25,
+        showMedian: true,
+        showThresholds: true,
+        matrixMetric: `ruin`,
+        selectedTrajectoryIdx: null,
+        seed: 4821
+      };
+      syncInputsFromState();
+      showNotice(`Parámetros restaurados a la configuración base.`, `info`);
+      recomputeAll();
+    }
+
+    // =========================================================================
+    // 10. EXPORTS (CSV, JSON, PDF)
+    // =========================================================================
+    function triggerDownload(content, contentType, filename) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: contentType,
+          encoding: `UTF-8`,
+          filename: filename
+        });
+        return;
+      }
+      const blob = new Blob([content], { type: contentType + `;charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement(`a`);
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportFullCSV() {
+      if (!simResults) return;
+      // Re-run deterministically to export ALL simulated trajectories trade by trade
+      const cap0 = clamp(appState.capital, 50, 100000);
+      const riskFrac = clamp(appState.riskPct, 0.5, 30) / 100;
+      const effWR = getEffectiveWinrate() / 100;
+      const rr = clamp(appState.rr, 0.5, 5.0);
+      const ruinLimit = clamp(appState.ruinLimit, 0, cap0 * 10);
+      const trades = simResults.trades;
+      const numSims = simResults.numSims;
+      const compound = appState.sizingMode === `compound`;
+      const dist = appState.distribution;
+      const rng = createRNG(appState.seed);
+      const multiCDF = dist === `multinomial` ? buildMultinomialCDF() : null;
+      const normMu = Number(appState.normalMu) / 100;
+      const normSigma = Math.max(0.0001, Number(appState.normalSigma) / 100);
+      const bootPool = appState.bootstrapData.length ? appState.bootstrapData : DEFAULT_BOOTSTRAP_CSV;
+      const bootIsUSD = appState.bootstrapUnit === `usd`;
+
+      const header = [`Trayectoria`, `Saldo_Final`, `Max_Drawdown_Pct`, `Toco_Ruina`, `Alcanzo_2x`, `T0`];
+      for (let t = 1; t <= trades; t++) header.push(`T` + t);
+      const lines = [header.join(`,`)];
+
+      for (let s = 0; s < numSims; s++) {
+        let eq = cap0;
+        let peak = cap0;
+        let maxDD = 0;
+        let ruined = eq <= ruinLimit;
+        let reached2x = eq >= cap0 * 2;
+        const stepVals = [eq.toFixed(2)];
+
+        for (let t = 1; t <= trades; t++) {
+          let retFrac = 0;
+          if (dist === `bernoulli`) {
+            retFrac = rng() < effWR ? riskFrac * rr : -riskFrac;
+          } else if (dist === `multinomial`) {
+            const u = rng();
+            let chosen = multiCDF[multiCDF.length - 1];
+            for (let k = 0; k < multiCDF.length; k++) {
+              if (u <= multiCDF[k].cumProb) { chosen = multiCDF[k]; break; }
+            }
+            retFrac = riskFrac * chosen.multR;
+          } else if (dist === `normal`) {
+            const u1 = Math.max(1e-9, rng());
+            const u2 = rng();
+            const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            retFrac = Math.max(-0.99, normMu + normSigma * z);
+          } else {
+            const idx = Math.floor(rng() * bootPool.length);
+            const rawVal = bootPool[idx];
+            retFrac = Math.max(-0.99, bootIsUSD ? rawVal / cap0 : rawVal / 100);
+          }
+
+          if (eq > 0) {
+            const pnl = compound ? eq * retFrac : cap0 * retFrac;
+            eq = Math.max(0, eq + pnl);
+          }
+          if (eq > peak) peak = eq;
+          const dd = peak > 0 ? (peak - eq) / peak : 0;
+          if (dd > maxDD) maxDD = dd;
+          if (eq <= ruinLimit) ruined = true;
+          if (eq >= cap0 * 2) reached2x = true;
+          stepVals.push(eq.toFixed(2));
+        }
+
+        const row = [
+          s + 1,
+          eq.toFixed(2),
+          (maxDD * 100).toFixed(2),
+          ruined ? `SI` : `NO`,
+          reached2x ? `SI` : `NO`
+        ].concat(stepVals);
+        lines.push(row.join(`,`));
+      }
+
+      triggerDownload(lines.join(`\n`), `text/csv`, `montecarlo_trayectorias_` + numSims + `.csv`);
+      showNotice(`Exportadas ` + numSims.toLocaleString(`es-MX`) + ` trayectorias completas a CSV.`, `success`);
+    }
+
+    function exportMetricsJSON() {
+      if (!simResults) return;
+      const b = computeBayes();
+      const payload = {
+        generadoEn: new Date().toISOString(),
+        configuracion: {
+          capitalInicial: appState.capital,
+          riesgoPorTradePct: appState.riskPct,
+          winrateBasePct: appState.winrate,
+          winrateEfectivoPct: Number(getEffectiveWinrate().toFixed(2)),
+          ratioRR: appState.rr,
+          limiteRuina: appState.ruinLimit,
+          tradesPorTrayectoria: simResults.trades,
+          totalSimulaciones: simResults.numSims,
+          tamanoPosicion: appState.sizingMode,
+          distribucion: appState.distribution,
+          semillaPRNG: appState.seed
+        },
+        filtroBayesiano: {
+          aplicadoEnSimulacion: appState.applyBayes,
+          probAPriori: b.prior,
+          sensibilidad: b.sens,
+          falsosPositivos: b.fp,
+          evidenciaMarginal: Number(b.evidence.toFixed(4)),
+          probAPosteriori: Number(b.posterior.toFixed(4))
+        },
+        indicadoresRiesgo: {
+          riesgoDeRuinaPct: Number(simResults.ruinRiskPct.toFixed(2)),
+          escenariosEnRuina: simResults.ruinTouchedCount,
+          probDoblarCuentaFinPct: Number(simResults.doubleEndPct.toFixed(2)),
+          probTocarDobleEnRutaPct: Number(simResults.doubleTouchedPct.toFixed(2)),
+          drawdownMaximoDD95Pct: Number(simResults.stats.dd95.toFixed(2)),
+          drawdownMaximoMedioPct: Number(simResults.stats.ddMean.toFixed(2))
+        },
+        estadisticaDescriptiva: {
+          media: Number(simResults.stats.mean.toFixed(2)),
+          mediana: Number(simResults.stats.median.toFixed(2)),
+          varianza: Number(simResults.stats.variance.toFixed(2)),
+          desviacionEstandar: Number(simResults.stats.stdDev.toFixed(2)),
+          coeficienteVariacionPct: Number(simResults.stats.cv.toFixed(2)),
+          minimo: Number(simResults.stats.min.toFixed(2)),
+          maximo: Number(simResults.stats.max.toFixed(2)),
+          percentil5: Number(simResults.stats.p5.toFixed(2)),
+          percentil95: Number(simResults.stats.p95.toFixed(2))
+        }
+      };
+
+      triggerDownload(JSON.stringify(payload, null, 2), `text/plain`, `montecarlo_metricas_resumen.json`);
+      showNotice(`Exportado archivo JSON con configuración, métricas de riesgo y estadística descriptiva.`, `success`);
+    }
+
+    function applyPrintChartColors(isPrint) {
+      const tickColor = isPrint ? cssVar(`--print-muted`) : cssVar(`--on-surface-variant`);
+      const gridColor = isPrint ? cssVar(`--print-border`) : cssVar(`--outline-variant`);
+      [trajectoryChart, histogramChart].forEach(function (ch) {
+        if (!ch || !ch.options || !ch.options.scales) return;
+        if (ch.options.scales.x) {
+          if (ch.options.scales.x.ticks) ch.options.scales.x.ticks.color = tickColor;
+          if (ch.options.scales.x.title) ch.options.scales.x.title.color = tickColor;
+          if (ch.options.scales.x.grid) ch.options.scales.x.grid.color = gridColor;
+        }
+        if (ch.options.scales.y) {
+          if (ch.options.scales.y.ticks) ch.options.scales.y.ticks.color = tickColor;
+          if (ch.options.scales.y.title) ch.options.scales.y.title.color = tickColor;
+          if (ch.options.scales.y.grid) ch.options.scales.y.grid.color = gridColor;
+        }
+        ch.update(`none`);
+      });
+    }
+
+    function triggerPDFReport() {
+      showNotice(`Preparando vista de reporte PDF (usa "Guardar como PDF" en el diálogo de impresión).`, `info`);
+      applyPrintChartColors(true);
+      setTimeout(function () {
+        window.print();
+      }, 150);
+    }
+
+    window.addEventListener(`beforeprint`, function () {
+      applyPrintChartColors(true);
+    });
+    window.addEventListener(`afterprint`, function () {
+      applyPrintChartColors(false);
+    });
+
+    // =========================================================================
+    // 11. STATE SYNC & PERSISTENCE (notebookAppApi)
+    // =========================================================================
+    function syncInputsFromState() {
+      const setVal = function (id, v) {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      };
+      setVal(`range-capital`, appState.capital);
+      setVal(`num-capital`, appState.capital);
+      setVal(`range-risk`, appState.riskPct);
+      setVal(`num-risk`, appState.riskPct);
+      setVal(`range-winrate`, appState.winrate);
+      setVal(`num-winrate`, appState.winrate);
+      setVal(`range-rr`, appState.rr);
+      setVal(`num-rr`, appState.rr);
+      updateRuinSliderBounds();
+      setVal(`range-ruin`, appState.ruinLimit);
+      setVal(`num-ruin`, appState.ruinLimit);
+      setVal(`num-trades`, appState.tradesPerPath);
+      setVal(`sel-sims`, appState.numSims);
+      setVal(`num-norm-mu`, appState.normalMu);
+      setVal(`num-norm-sigma`, appState.normalSigma);
+      setVal(`sel-csv-unit`, appState.bootstrapUnit);
+      setVal(`range-bayes-prior`, appState.bayesPrior);
+      setVal(`num-bayes-prior`, appState.bayesPrior);
+      setVal(`range-bayes-sens`, appState.bayesSens);
+      setVal(`num-bayes-sens`, appState.bayesSens);
+      setVal(`range-bayes-fp`, appState.bayesFP);
+      setVal(`num-bayes-fp`, appState.bayesFP);
+
+      const chkBayes = document.getElementById(`chk-apply-bayes`);
+      if (chkBayes) chkBayes.checked = appState.applyBayes;
+      const chkMed = document.getElementById(`chk-show-median`);
+      if (chkMed) chkMed.checked = appState.showMedian;
+      const chkThr = document.getElementById(`chk-show-thresholds`);
+      if (chkThr) chkThr.checked = appState.showThresholds;
+
+      const cBtn = document.getElementById(`btn-size-compound`);
+      const fBtn = document.getElementById(`btn-size-fixed`);
+      if (cBtn) cBtn.classList.toggle(`is-active`, appState.sizingMode === `compound`);
+      if (fBtn) fBtn.classList.toggle(`is-active`, appState.sizingMode === `fixed`);
+
+      const distList = [`bernoulli`, `multinomial`, `normal`, `bootstrap`];
+      const distNames = {
+        bernoulli: `Bernoulli`,
+        multinomial: `Multinomial`,
+        normal: `Normal N(μ, σ)`,
+        bootstrap: `Bootstrap CSV`
+      };
+      for (let i = 0; i < distList.length; i++) {
+        const k = distList[i];
+        const tab = document.getElementById(`tab-dist-` + k);
+        const pnl = document.getElementById(`dist-panel-` + k);
+        if (tab) tab.classList.toggle(`is-active`, k === appState.distribution);
+        if (pnl) pnl.classList.toggle(`hidden-block`, k !== appState.distribution);
+      }
+      const chip = document.getElementById(`dist-active-chip`);
+      if (chip) chip.textContent = distNames[appState.distribution] || appState.distribution;
+
+      const counts = [10, 25, 50, 100];
+      for (let i = 0; i < counts.length; i++) {
+        const btn = document.getElementById(`btn-show-` + counts[i]);
+        if (btn) btn.classList.toggle(`is-active`, counts[i] === appState.visibleCount);
+      }
+
+      const matMap = { ruin: `btn-mat-ruin`, double: `btn-mat-double`, ev: `btn-mat-ev` };
+      for (const mk in matMap) {
+        const btn = document.getElementById(matMap[mk]);
+        if (btn) btn.classList.toggle(`is-active`, mk === appState.matrixMetric);
+      }
+
+      renderMultinomialInputs();
+      updateBootstrapSummary(appState.bootstrapData);
+      updateBayesUI();
+    }
+
+    function persistAppState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        const compactState = {
+          capital: appState.capital,
+          riskPct: appState.riskPct,
+          winrate: appState.winrate,
+          rr: appState.rr,
+          ruinLimit: appState.ruinLimit,
+          tradesPerPath: appState.tradesPerPath,
+          numSims: appState.numSims,
+          sizingMode: appState.sizingMode,
+          distribution: appState.distribution,
+          multinomial: appState.multinomial,
+          normalMu: appState.normalMu,
+          normalSigma: appState.normalSigma,
+          bootstrapUnit: appState.bootstrapUnit,
+          bootstrapData: appState.bootstrapData.slice(0, 1000),
+          bayesPrior: appState.bayesPrior,
+          bayesSens: appState.bayesSens,
+          bayesFP: appState.bayesFP,
+          applyBayes: appState.applyBayes,
+          visibleCount: appState.visibleCount,
+          showMedian: appState.showMedian,
+          showThresholds: appState.showThresholds,
+          matrixMetric: appState.matrixMetric,
+          selectedTrajectoryIdx: appState.selectedTrajectoryIdx,
+          seed: appState.seed
+        };
+        window.notebookAppApi.setAppState(compactState).catch(function () {});
+      }, 180);
+    }
+
+    function recomputeAll() {
+      const chkMed = document.getElementById(`chk-show-median`);
+      const chkThr = document.getElementById(`chk-show-thresholds`);
+      if (chkMed) appState.showMedian = chkMed.checked;
+      if (chkThr) appState.showThresholds = chkThr.checked;
+
+      updateBayesUI();
+      updateControlHints();
+      simResults = runMonteCarloSimulation();
+      renderKPIs();
+      renderTrajectoryChart();
+      renderInspector();
+      renderDescriptiveStats();
+      renderHistogram();
+      scheduleMatrixRender();
+      persistAppState();
+    }
+
+    function bindDragDropCSV() {
+      const drop = document.getElementById(`csv-dropzone`);
+      if (!drop) return;
+      drop.addEventListener(`dragover`, function (e) {
+        e.preventDefault();
+        drop.classList.add(`is-dragover`);
+      });
+      drop.addEventListener(`dragleave`, function () {
+        drop.classList.remove(`is-dragover`);
+      });
+      drop.addEventListener(`drop`, function (e) {
+        e.preventDefault();
+        drop.classList.remove(`is-dragover`);
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          const fakeInput = { files: e.dataTransfer.files };
+          handleCSVUpload(fakeInput);
+        }
+      });
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            Object.assign(appState, saved);
+          }
+        }
+      } catch (_err) {
+        // Fallback to default state silently
+      }
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      syncInputsFromState();
+      bindDragDropCSV();
+      recomputeAll();
+      renderSensitivityMatrix();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
